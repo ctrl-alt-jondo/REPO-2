@@ -73,9 +73,9 @@ const nav = [
          results; browsers that understand SVG pick the crisp .svg instead
          (later tags win). iOS ignores both and uses the touch icon when the
          site is saved to a home screen. -->
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta name="theme-color" content="#ffffff" />
 
@@ -118,7 +118,27 @@ const nav = [
 
         <div class="menu" id="site-menu">
           <nav aria-label="Main" class="glass-track" data-glass-track>
-            <span class="glass-indicator" aria-hidden="true" data-glass-indicator></span>
+            <span class="glass-indicator" aria-hidden="true" data-glass-indicator><span class="lens" data-lens></span></span>
+            <!-- The lens filter (see the script below). Sizes are set per frame. -->
+            <svg class="lens-defs" width="0" height="0" aria-hidden="true" focusable="false">
+              <filter id="liquid-glass" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+                <!-- The map is built from four thin edge strips over a 50% grey
+                     base ("don't move"). Each strip pushes a little straight
+                     in from its edge and, more strongly, curves pixels along
+                     the edge, so text bends around the rim instead of being
+                     squashed. Only the strips' positions change per frame. -->
+                <feFlood flood-color="rgb(128,128,128)" result="base" />
+                <feImage data-edge="l" preserveAspectRatio="none" result="l" />
+                <feImage data-edge="r" preserveAspectRatio="none" result="r" />
+                <feImage data-edge="t" preserveAspectRatio="none" result="t" />
+                <feImage data-edge="b" preserveAspectRatio="none" result="b" />
+                <feMerge result="xmap"><feMergeNode in="base" /><feMergeNode in="l" /><feMergeNode in="r" /></feMerge>
+                <feMerge result="ymap"><feMergeNode in="base" /><feMergeNode in="t" /><feMergeNode in="b" /></feMerge>
+                <!-- Add the two maps' offsets together: a + b - 50% grey. -->
+                <feComposite in="xmap" in2="ymap" operator="arithmetic" k2="1" k3="1" k4="-0.5" result="map" />
+                <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </svg>
             <ul>
               {nav.map((item) => (
                 <li class:list={{ "phone-only": item.phoneOnly }}><a class="pill glass" href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a></li>
@@ -133,31 +153,202 @@ const nav = [
             // action across a cut. This script is inline (it runs right here,
             // while the page is still being parsed), so on a full page load
             // the pill is already mid-flow in the first frame the browser paints.
+            //
+            // LIQUID GLASS: while it travels, the pill is a lens. It holds a
+            // copy of the menu text, lined up exactly over the real text, and
+            // an SVG displacement filter bends that copy only within a fixed
+            // band along the pill's edges. A displacement map works like the
+            // After Effects effect: red says "shift left/right", green says
+            // "shift up/down", 50% grey means "don't move". Because the band
+            // travels with the edge, a letter bends as an edge sweeps over it
+            // and glides back as the edge moves on. Strength eases in on
+            // take-off and out on landing, so the last frame has no bend.
             (function () {
-              var KEY = "nav-flow", FLOW_MS = 520;
+              // BAND: how far in from the edge the bending reaches (px).
+              // STRENGTH: how far, at most, the edge pulls pixels (scale/2 px).
+              var KEY = "nav-flow", FLOW_MS = 520, BAND = 24, STRENGTH = 36;
               function box(p) { return { left: p.offsetLeft, top: p.offsetTop, width: p.offsetWidth, height: p.offsetHeight }; }
-              function px(b) { return { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }; }
+              function lerp(a, b, t) { return a + (b - a) * t; }
+              function mix(a, b, t) { return { left: lerp(a.left, b.left, t), top: lerp(a.top, b.top, t), width: lerp(a.width, b.width, t), height: lerp(a.height, b.height, t) }; }
+
+              // cubic-bezier(0.65, 0, 0.35, 1), the same in-out curve as before,
+              // solved in JS because we now draw each frame ourselves.
+              function bezier(x1, y1, x2, y2) {
+                var cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+                var cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+                return function (x) {
+                  var t = x;
+                  for (var i = 0; i < 8; i++) {
+                    var fx = ((ax * t + bx) * t + cx) * t - x, d = (3 * ax * t + 2 * bx) * t + cx;
+                    if (Math.abs(fx) < 1e-5 || !d) break;
+                    t -= fx / d;
+                  }
+                  return ((ay * t + by) * t + cy) * t;
+                };
+              }
+              var ease = bezier(0.65, 0, 0.35, 1);
+
+              // The four edge strips, drawn once as small gradient images and
+              // stretched to fit each edge. Both effects fade out with a
+              // squared falloff from the edge to BAND px in:
+              //  - PUSH (weak): pixels are pulled from just outside the edge.
+              //  - CURVE (strong): pixels are pulled along the edge toward its
+              //    middle, more toward the ends of the edge. Letters near the
+              //    rim stretch and bow, like text seen through the side of a
+              //    glass, instead of being crushed flat.
+              // Side edges are short (the pill's height), so they get half the curve
+              // of the long top and bottom edges, or letters stretch into spikes.
+              var PUSH = 0.35, CURVE = 0.9, SIDE_CURVE = 0.45, strips;
+              function edgeStrips() {
+                if (strips) return strips;
+                var N = 48;
+                function strip(side) {
+                  var cv = document.createElement("canvas");
+                  cv.width = cv.height = N;
+                  var g = cv.getContext("2d"), img = g.createImageData(N, N), d = img.data;
+                  for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+                    var fx = (x + 0.5) / N, fy = (y + 0.5) / N, across, along, out, rr, gg;
+                    if (side === "l" || side === "r") { across = side === "l" ? fx : 1 - fx; along = fy * 2 - 1; out = side === "l" ? -1 : 1; }
+                    else { across = side === "t" ? fy : 1 - fy; along = fx * 2 - 1; out = side === "t" ? -1 : 1; }
+                    var v = Math.pow(1 - across, 2);
+                    var side2 = side === "l" || side === "r";
+                    var push = out * PUSH * v, curve = -(side2 ? SIDE_CURVE : CURVE) * v * along;
+                    if (side === "l" || side === "r") { rr = push; gg = curve; } else { rr = curve; gg = push; }
+                    var i = (y * N + x) * 4;
+                    d[i] = Math.round(128 + 127 * rr); d[i + 1] = Math.round(128 + 127 * gg);
+                    d[i + 2] = 128; d[i + 3] = 255;
+                  }
+                  g.putImageData(img, 0, 0);
+                  return cv.toDataURL();
+                }
+                return (strips = { l: strip("l"), r: strip("r"), t: strip("t"), b: strip("b") });
+              }
+              function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
               function play(track, from, to, elapsed) {
                 var ind = track.querySelector("[data-glass-indicator]");
+                var lens = track.querySelector("[data-lens]");
+                var filt = document.getElementById("liquid-glass");
+                var ul = track.querySelector(":scope > ul");
                 if (!ind) return;
-                var b = box(to), frames;
-                if (from) {
-                  var a = box(from);
-                  var l = Math.min(a.left, b.left), t = Math.min(a.top, b.top);
-                  var span = { left: l, top: t,
-                    width: Math.max(a.left + a.width, b.left + b.width) - l,
-                    height: Math.max(a.top + a.height, b.top + b.height) - t };
-                  // Start, a stretched shape spanning both pills, destination:
-                  // like a liquid drop pulled from one spot to the next.
-                  frames = [px(a), Object.assign(px(span), { offset: 0.45 }), px(b)];
-                } else {
-                  frames = [Object.assign(px(b), { opacity: 0 }), Object.assign(px(b), { opacity: 1 })];
+                // Three moves: FLOW (pill to pill), IN (no pill was selected,
+                // e.g. leaving Say hello on desktop: grow from the new pill's
+                // centre) and OUT (going to a page with no menu pill: shrink
+                // into the old pill's centre). All three keep the lens copy, so
+                // the text is never covered and never pops.
+                var a = from ? box(from) : null, b = to ? box(to) : null;
+                if (!a && !b) return;
+
+                // The text copy inside the lens, built fresh each time so it
+                // matches the menu exactly (inert: not clickable or focusable).
+                var copy = null, fe = {}, feMap;
+                if (lens && filt && ul) {
+                  copy = ul.cloneNode(true);
+                  copy.className += " lens-copy";
+                  copy.setAttribute("inert", "");
+                  copy.querySelectorAll("a").forEach(function (x) { x.removeAttribute("aria-current"); x.setAttribute("tabindex", "-1"); x.dataset.ready = ""; });
+                  copy.style.width = ul.offsetWidth + "px";
+                  lens.replaceChildren(copy);
+                  feMap = filt.querySelector("feDisplacementMap");
+                  var urls = edgeStrips();
+                  ["l", "r", "t", "b"].forEach(function (k) {
+                    fe[k] = filt.querySelector('[data-edge="' + k + '"]');
+                    fe[k].setAttribute("href", urls[k]);
+                    fe[k].setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", urls[k]);
+                  });
                 }
-                Object.assign(ind.style, px(b));
+
+                // Overlapping action: each edge gets its own eased move. The
+                // LEADING edge (the side facing the destination) travels over
+                // the first LEAD of the time and eases to a soft stop; the
+                // TRAILING edge starts a beat later and follows through. The
+                // shape stretches, then contracts, and nothing stops dead.
+                var LEAD = 0.68;
+                function phase(p, lag) { return Math.max(0, Math.min(1, (p - lag) / LEAD)); }
+                function edgesAt(p) {
+                  var lead = ease(phase(p, 0)), trail = ease(phase(p, 1 - LEAD)), all = ease(p);
+                  function axis(a0, a1, b0, b1) {  // start/end of one axis, old and new box
+                    var dir = (b0 + b1) - (a0 + a1);
+                    if (Math.abs(dir) < 1) return [lerp(a0, b0, all), lerp(a1, b1, all)];
+                    var fwd = dir > 0;               // moving right / down
+                    return [lerp(a0, b0, fwd ? trail : lead), lerp(a1, b1, fwd ? lead : trail)];
+                  }
+                  var x = axis(a.left, a.left + a.width, b.left, b.left + b.width);
+                  var y = axis(a.top, a.top + a.height, b.top, b.top + b.height);
+                  return { left: x[0], top: y[0], width: x[1] - x[0], height: y[1] - y[0] };
+                }
+                function motionAt(p) {               // 0..1, a smooth hump per edge
+                  function hump(t) { return t > 0 && t < 1 ? Math.sin(Math.PI * t) : 0; }
+                  // Combined like a Screen blend: 1 - (1-a)(1-b). Where the two
+                  // edges' motion overlaps it stays near full, with no dip.
+                  return 1 - (1 - hump(phase(p, 0))) * (1 - hump(phase(p, 1 - LEAD)));
+                }
+
+                // IN grows on a soft ease-out (quick start, long settle); OUT
+                // shrinks on the in-out curve. Both scale around the centre, and
+                // fade only at the tiny end so there's no dot popping on or off.
+                var grow = bezier(0.22, 1, 0.36, 1);
+                function scaled(r, k) {
+                  var w = r.width * k, h = r.height * k;
+                  return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+                }
+                // Edge speed for IN/OUT, as 0..1. The scale curve's slope is
+                // its speed (steepest = fastest). IN's ease-out is fastest at the
+                // very start, so a short ramp keeps a dot-sized pill from bending
+                // hard; then it relaxes to exactly 0 as the pill settles.
+                var curve = a ? ease : grow;
+                function rawSpeed(p) {
+                  var d = 0.005, v = (curve(Math.min(1, p + d)) - curve(Math.max(0, p - d))) / (2 * d);
+                  return a ? v : v * smooth(0, 0.12, p);
+                }
+                var peak = 0;
+                if (!a || !b) for (var i = 0; i <= 100; i++) peak = Math.max(peak, rawSpeed(i / 100));
+                function speedAt(p) { return p >= 1 ? 0 : rawSpeed(p) / peak; }
+                function frame(p) {                  // p: 0..1 linear time
+                  var r;
+                  if (!a) { r = scaled(b, grow(p)); ind.style.opacity = String(smooth(0, 0.3, p)); }
+                  else if (!b) { r = scaled(a, 1 - ease(p)); ind.style.opacity = String(1 - smooth(0.6, 1, p)); }
+                  else r = edgesAt(p);
+                  ind.style.left = r.left + "px"; ind.style.top = r.top + "px";
+                  ind.style.width = r.width + "px"; ind.style.height = r.height + "px";
+                  if (copy) {
+                    copy.style.left = (ul.offsetLeft - r.left) + "px";
+                    copy.style.top = (ul.offsetTop - r.top) + "px";
+                    // Filter region: twice the pill, so the edges can pull in
+                    // text from just outside it.
+                    filt.setAttribute("x", -r.width / 2); filt.setAttribute("y", -r.height / 2);
+                    filt.setAttribute("width", r.width * 2); filt.setAttribute("height", r.height * 2);
+                    function place(el, x, y, w, h) { el.setAttribute("x", x); el.setAttribute("y", y); el.setAttribute("width", w); el.setAttribute("height", h); }
+                    // Side bands get the full BAND; top/bottom are capped at 30% of
+                    // the height so they never reach the text in the middle.
+                    var bw = Math.min(BAND, r.width * 0.35), bh = Math.min(BAND, r.height * 0.3);
+                    place(fe.l, 0, 0, bw, r.height);
+                    place(fe.r, r.width - bw, 0, bw, r.height);
+                    place(fe.t, 0, 0, r.width, bh);
+                    place(fe.b, 0, r.height - bh, r.width, bh);
+                    // Bend strength follows how fast the edges are moving: it
+                    // builds as they move and relaxes as they glide to a stop,
+                    // reaching exactly 0 once both edges have landed.
+                    // IN/OUT: every edge moves at once, so the bend follows the
+                    // edges' speed directly (the slope of the scale curve).
+                    var m = a && b ? motionAt(p) : speedAt(p);
+                    // A small lens bends less (like thinner glass): cap the bend by
+                    // the pill's current height so a tiny pill never scrambles text.
+                    var k = STRENGTH * m;
+                    if (!a || !b) k = Math.min(k, r.height * 0.6);
+                    feMap.setAttribute("scale", k.toFixed(2));
+                  }
+                }
+
+                var dur = FLOW_MS, start = performance.now() - elapsed;
                 track.classList.add("is-flowing");
-                var anim = ind.animate(frames, { duration: from ? FLOW_MS : 250, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
-                anim.currentTime = elapsed;
-                anim.finished.then(function () { track.classList.remove("is-flowing"); });
+                frame(Math.min(1, elapsed / dur));
+                (function tick(now) {
+                  var p = Math.min(1, (now - start) / dur);
+                  frame(p);
+                  if (p < 1 && ind.isConnected) requestAnimationFrame(tick);
+                  else { track.classList.remove("is-flowing"); ind.style.opacity = ""; if (lens) lens.replaceChildren(); }
+                })(performance.now());
               }
               function resume() {
                 var note;
@@ -173,7 +364,7 @@ const nav = [
                 var pills = [].slice.call(track.querySelectorAll("a.pill"));
                 var from = pills.find(function (p) { return path(p) === note.from && p.offsetParent; });
                 var to = pills.find(function (p) { return path(p) === note.to && p.offsetParent; });
-                if (to) play(track, from, to, elapsed);
+                if (to || from) play(track, from, to, elapsed);
               }
               window.__navFlow = { play: play, resume: resume, KEY: KEY };
               resume();
@@ -182,7 +373,7 @@ const nav = [
 
           <div class="contact">
             <div class="row">
-              <a class="pill glass" href="/contact/" aria-current={path.startsWith("/contact") ? "page" : undefined}>Say hello!</a>
+              <a class="pill glass" href="/contact/" data-flow-out aria-current={path.startsWith("/contact") ? "page" : undefined}>Say hello!</a>
               <a class="pill icon glass" href={linkedin} target="_blank" rel="me noopener" aria-label="LinkedIn">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedinIcon}/></svg>
               </a>
@@ -356,7 +547,7 @@ const nav = [
       // at the same moment; the animation itself lives in the inline script
       // after the <nav> (window.__navFlow), so the new page can resume it.
       type NavFlow = {
-        play: (track: HTMLElement, from: HTMLElement | undefined, to: HTMLElement, elapsed: number) => void;
+        play: (track: HTMLElement, from: HTMLElement | undefined, to: HTMLElement | undefined, elapsed: number) => void;
         resume: () => void;
         KEY: string;
       };
@@ -396,6 +587,24 @@ const nav = [
             // Change page right away. navigate() uses the client router if
             // it's on, otherwise a normal page load.
             navigate(pill.href);
+          });
+        });
+        // Desktop "Say hello!" lives outside the menu, so its page has no menu
+        // pill: the current pill shrinks away (OUT) instead of cutting.
+        document.querySelectorAll<HTMLAnchorElement>("a[data-flow-out]").forEach((link) => {
+          link.addEventListener("click", (e) => {
+            const from = current();
+            const f = flow();
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            if (!from || reduce || !f || track.classList.contains("is-flowing")) return;
+            e.preventDefault();
+            from.removeAttribute("aria-current");
+            f.play(track, from, undefined, 0);
+            const path = (a: HTMLAnchorElement) => new URL(a.href).pathname.replace(/index\.html$/, "");
+            try {
+              sessionStorage.setItem(f.KEY, JSON.stringify({ from: path(from), to: path(link), t: Date.now() }));
+            } catch {}
+            navigate(link.href);
           });
         });
       }
@@ -492,6 +701,12 @@ const nav = [
   }
 
   nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* Menu type matches the About headline: Clash Grotesk, medium, pulled tight. */
+  .sidebar .pill {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
   .row { display: flex; gap: 0.5rem; }
 
   /* Phones: "Say hello!" is in the menu row and LinkedIn is in the footer,
