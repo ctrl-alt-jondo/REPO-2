@@ -1,0 +1,200 @@
+---
+// Every page is wrapped in this layout: <head>, header, footer, and global
+// scripts live here once instead of being copy-pasted into each page.
+import { ClientRouter } from "astro:transitions";
+import { Font } from "astro:assets";
+import Logo from "../components/Logo.astro";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string; // absolute or root-relative URL for social previews
+}
+
+const {
+  title,
+  description = "Isaac Maltzer: creative leader, motion designer, and opinionated film debater.",
+  image,
+} = Astro.props;
+
+const fullTitle = title ? `${title} | Isaac Maltzer` : "Isaac Maltzer | Motion Design & Creative Direction";
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = image ? new URL(image, Astro.site).href : undefined;
+const path = Astro.url.pathname;
+const nav = [
+  { href: "/#work", label: "Work" },
+  { href: "/about/", label: "About" },
+  { href: "/about/#contact", label: "Contact" },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#0b0b0c" />
+
+    <!-- Open Graph: controls the preview card when the link is shared -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
+
+    <Font cssVariable="--font-display" preload />
+    <Font cssVariable="--font-body" preload />
+
+    <!-- Flag that JS is running, so reveal animations only hide content
+         when something will un-hide it. -->
+    <script is:inline>document.documentElement.classList.add("js");</script>
+
+    <!-- Client-side page transitions (cross-fades + shared-element morphs) -->
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="skip visually-hidden" href="#main">Skip to content</a>
+
+    <header class="site-header wrap">
+      <a href="/" class="home" aria-label="Isaac Maltzer, home">
+        <Logo size={40} />
+        <span class="name">Isaac Maltzer</span>
+      </a>
+      <nav aria-label="Main">
+        <ul>
+          {nav.map((item) => (
+            <li>
+              <a href={item.href} aria-current={path === item.href ? "page" : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="display cta">
+          Let's make<br />something <span class="hl">move.</span>
+        </p>
+        <div class="row">
+          <a class="mail" href="mailto:imaltzer@gmail.com">imaltzer@gmail.com</a>
+          <ul class="social">
+            <li><a href="https://www.linkedin.com/in/isaac-maltzer/" rel="me noopener" target="_blank">LinkedIn</a></li>
+            <li><a href="https://vimeo.com/isaacmaltzer" rel="me noopener" target="_blank">Vimeo</a></li>
+          </ul>
+          <p class="copy">© {new Date().getFullYear()} Isaac Maltzer</p>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // Scroll reveal: watch every [data-reveal] element and add .is-in once it
+      // scrolls into view. IntersectionObserver is the efficient, built-in
+      // alternative to listening to every scroll event.
+      function initReveal() {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (e.isIntersecting) {
+                e.target.classList.add("is-in");
+                io.unobserve(e.target);
+              }
+            }
+          },
+          { rootMargin: "0px 0px -8% 0px" },
+        );
+        document.querySelectorAll("[data-reveal]:not(.is-in)").forEach((el) => io.observe(el));
+      }
+      // With ClientRouter, the page doesn't fully reload between routes, so we
+      // re-run setup on Astro's page-load event instead of just once.
+      document.addEventListener("astro:page-load", initReveal);
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip:focus {
+    position: fixed; top: 1rem; left: 1rem; z-index: 100;
+    width: auto; height: auto; clip-path: none;
+    background: var(--mint); color: var(--mint-ink); padding: 0.5rem 1rem;
+  }
+
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.25rem;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    /* frosted bar so content scrolling underneath stays legible */
+    background: color-mix(in srgb, var(--ink) 82%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .home {
+    display: flex; align-items: center; gap: 0.75rem;
+    text-decoration: none;
+  }
+  .name {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  nav ul {
+    display: flex; gap: clamp(1rem, 3vw, 2rem);
+    list-style: none; padding: 0;
+  }
+  nav a {
+    text-decoration: none;
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: color 200ms;
+  }
+  nav a:hover, nav a[aria-current="page"] { color: var(--paper); }
+
+  @media (max-width: 520px) {
+    .name { display: none; }
+  }
+
+  main { flex: 1; }
+
+  .site-footer {
+    border-top: 1px solid var(--line);
+    margin-top: clamp(4rem, 10vw, 9rem);
+    padding-block: clamp(3rem, 8vw, 6rem) 2rem;
+  }
+  .cta { font-size: var(--step-4); margin-bottom: clamp(2rem, 5vw, 4rem); }
+  .hl { color: var(--mint); }
+  .row {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    gap: 1rem 2.5rem;
+  }
+  .mail {
+    font-size: var(--step-1);
+    font-weight: 500;
+    text-decoration-color: var(--mint);
+    text-underline-offset: 6px;
+    text-decoration-thickness: 2px;
+  }
+  .mail:hover { color: var(--mint); }
+  .social { display: flex; gap: 1.5rem; list-style: none; padding: 0; }
+  .social a { color: var(--muted); text-decoration: none; }
+  .social a:hover { color: var(--paper); }
+  .copy { margin-left: auto; color: var(--muted); font-size: var(--step--1); }
+</style>

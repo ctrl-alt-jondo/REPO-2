@@ -1,0 +1,88 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="About & Contact" description="About Isaac Maltzer, and how to get in touch.">
+  <section class="wrap about">
+    <p class="eyebrow" data-reveal>About</p>
+    <h1 class="display" data-reveal style="--i:1">I lead creative teams to <span class="hl">incredible</span> outcomes.</h1>
+
+    <div class="cols">
+      <div class="copy" data-reveal style="--i:2">
+        <p>
+          I'm Isaac Maltzer, a creative leader and motion designer. With experience on the agency
+          side, in tech, and freelancing, I've been lucky enough to get my hands dirty in all types
+          of projects.
+        </p>
+        <p>
+          While I specialize in motion graphics and post-production VFX and editing, I've worked in
+          all stages of the production pipeline, from early ideation and script development all
+          the way through to on-site shoots.
+        </p>
+        <p>
+          I've owned creative and motion design projects both in-house and freelance, for a broad
+          list of clients and objectives: introducing sleek new rebrands to the world, or helping
+          tech startups reach unicorn status.
+        </p>
+      </div>
+
+      <aside class="facts" data-reveal style="--i:3">
+        <dl>
+          <dt class="eyebrow">Focus</dt>
+          <dd>Motion design, VFX & compositing, editing, creative direction</dd>
+          <dt class="eyebrow">Selected clients</dt>
+          <dd>ClickUp, Power Digital Marketing, Charthouse Films, Civilian Agency, Mission Hospital</dd>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <section id="contact" class="wrap contact" aria-labelledby="contact-h">
+    <h2 id="contact-h" class="display">Contact</h2>
+    <p class="lede">
+      Questions? Concerns? Movie recommendations? Talk to me! The quickest way to reach me is email.
+    </p>
+    <ul class="links">
+      <li><a href="mailto:imaltzer@gmail.com"><span class="eyebrow">Email</span>imaltzer@gmail.com</a></li>
+      <li><a href="https://www.linkedin.com/in/isaac-maltzer/" target="_blank" rel="me noopener"><span class="eyebrow">LinkedIn</span>/in/isaac-maltzer</a></li>
+      <li><a href="https://vimeo.com/isaacmaltzer" target="_blank" rel="me noopener"><span class="eyebrow">Vimeo</span>/isaacmaltzer</a></li>
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .about { padding-top: clamp(3rem, 10vw, 7rem); }
+  h1 { font-size: var(--step-3); max-width: 18ch; margin-top: 1rem; }
+  .hl { color: var(--mint); }
+  .cols {
+    display: grid;
+    gap: 3rem 5rem;
+    margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  @media (min-width: 900px) { .cols { grid-template-columns: 3fr 2fr; } }
+  .copy { font-size: var(--step-1); line-height: 1.55; color: #d8d7d2; }
+  .copy p + p { margin-top: 1em; }
+  .facts dd { margin: 0.4rem 0 1.75rem; }
+
+  .contact { margin-top: clamp(5rem, 12vw, 9rem); scroll-margin-top: 6rem; }
+  .contact h2 { font-size: var(--step-3); }
+  .lede { color: var(--muted); margin-top: 1rem; max-width: 52ch; }
+  .links {
+    list-style: none; padding: 0;
+    display: grid; gap: 1px;
+    margin-top: 2.5rem;
+    background: var(--line);
+    border-block: 1px solid var(--line);
+  }
+  @media (min-width: 800px) { .links { grid-template-columns: repeat(3, 1fr); } }
+  .links a {
+    display: grid; gap: 0.5rem;
+    padding: 1.75rem 0;
+    background: var(--ink);
+    text-decoration: none;
+    font-size: var(--step-1);
+    font-weight: 500;
+    transition: color 200ms;
+  }
+  @media (min-width: 800px) { .links a { padding-inline: 1.5rem; } .links li:first-child a { padding-left: 0; } }
+  .links a:hover { color: var(--mint); }
+</style>
