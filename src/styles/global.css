@@ -2,37 +2,37 @@
    Design tokens
    Think of these like a design system's styles panel: change a value here and
    it updates everywhere. Components only reference tokens, never raw hex.
+
+   The system is deliberately small: one typeface, two weights, four colours,
+   two radii. Restraint is the style; the work supplies the colour.
    ========================================================================== */
 :root {
   /* Color */
-  --ink: #0b0b0c;          /* page background */
-  --ink-2: #151517;        /* raised surfaces (cards, placeholders) */
-  --line: #2a2a2e;         /* hairlines, borders */
-  --paper: #f3f2ee;        /* primary text */
-  --muted: #9a9a9f;        /* secondary text */
-  --mint: #42ffc4;         /* brand accent, sampled from the IM logo */
-  --mint-ink: #04241a;     /* text placed ON mint */
+  --bg: #ffffff;           /* page */
+  --surface: #f2f2f0;      /* pills, image placeholders */
+  --text: #111111;         /* primary text */
+  --muted: #6e6e6b;        /* secondary text (passes WCAG AA on white) */
+  --line: #e7e7e4;         /* hairlines */
 
   /* Type scale: clamp(min, preferred, max) makes sizes fluid between
      phone and desktop without breakpoints. */
-  --step--1: clamp(0.8rem, 0.78rem + 0.1vw, 0.875rem);
-  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
-  --step-1: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
-  --step-2: clamp(1.75rem, 1.5rem + 1.25vw, 2.5rem);
-  --step-3: clamp(2.5rem, 1.9rem + 3vw, 4.5rem);
-  --step-4: clamp(2.5rem, 1.6rem + 6.6vw, 8.5rem);
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+  --step-2: clamp(1.75rem, 1.4rem + 1.5vw, 2.75rem);
 
-  /* Space & layout */
-  --gutter: clamp(1rem, 0.5rem + 2.5vw, 3rem);
-  --max: 1440px;
-  --radius: 4px;
+  /* Space & shape */
+  --gutter: clamp(1.25rem, 0.8rem + 1.5vw, 2rem);
+  --gap: clamp(0.75rem, 0.5rem + 0.8vw, 1.5rem);
+  --sidebar: 300px;
+  --radius: 20px;          /* image tiles */
+  --pill: 999px;           /* buttons, nav */
 
   /* Motion: shared easing curves, the same idea as your graph editor presets */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);      /* expo out */
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur: 600ms;
+  --dur: 700ms;
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /* ==========================================================================
@@ -47,15 +47,13 @@ html {
 }
 
 body {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-body);
   font-size: var(--step-0);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
 }
 
 img, video, iframe { display: block; max-width: 100%; }
@@ -63,38 +61,41 @@ img { height: auto; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 
-::selection { background: var(--mint); color: var(--mint-ink); }
+::selection { background: var(--text); color: var(--bg); }
 
 :focus-visible {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--text);
   outline-offset: 3px;
 }
 
 /* ==========================================================================
-   Utilities
+   Shared pieces
    ========================================================================== */
-.wrap {
-  width: 100%;
-  max-width: var(--max);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
 
-.display {
-  font-family: var(--font-display);
-  font-weight: 400;
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-}
-
-.eyebrow {
+/* Pill button: nav items, "Say hello!", icon buttons. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--text);
   font-size: var(--step--1);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 200ms, color 200ms;
 }
+.pill:hover { background: #e6e6e3; }
+.pill[aria-current="page"] { background: var(--text); color: var(--bg); }
+.pill.icon { width: 2.5rem; padding: 0; }
+.pill svg { width: 1.05rem; height: 1.05rem; }
+
+.muted { color: var(--muted); }
 
 .visually-hidden {
   position: absolute !important;
@@ -108,9 +109,9 @@ button { font: inherit; color: inherit; }
    Without JS, or if the user prefers reduced motion, everything just shows. */
 .js [data-reveal] {
   opacity: 0;
-  translate: 0 24px;
+  translate: 0 16px;
   transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out);
-  transition-delay: calc(var(--i, 0) * 60ms);
+  transition-delay: calc(var(--i, 0) * 80ms);
 }
 .js [data-reveal].is-in { opacity: 1; translate: 0 0; }
 

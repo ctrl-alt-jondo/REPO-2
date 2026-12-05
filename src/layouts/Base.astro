@@ -1,9 +1,13 @@
 ---
-// Every page is wrapped in this layout: <head>, header, footer, and global
+// Every page is wrapped in this layout: <head>, the sidebar, and global
 // scripts live here once instead of being copy-pasted into each page.
+//
+// LAYOUT: on desktop, a fixed sidebar (name, nav, contact) sits beside the
+// scrolling content. CSS grid does the split: two columns, the first a set
+// width, the second "whatever's left" (1fr). On phones the sidebar collapses
+// into a top bar with a menu button.
 import { ClientRouter } from "astro:transitions";
 import { Font } from "astro:assets";
-import Logo from "../components/Logo.astro";
 import "../styles/global.css";
 
 interface Props {
@@ -14,19 +18,21 @@ interface Props {
 
 const {
   title,
-  description = "Isaac Maltzer: creative leader, motion designer, and opinionated film debater.",
+  description = "Isaac Maltzer: creative director and motion designer.",
   image,
 } = Astro.props;
 
-const fullTitle = title ? `${title} | Isaac Maltzer` : "Isaac Maltzer | Motion Design & Creative Direction";
+const fullTitle = title ? `${title} | Isaac Maltzer` : "Isaac Maltzer | Creative Director & Motion Designer";
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site).href : undefined;
 const path = Astro.url.pathname;
+
+// "Work" stays highlighted on project pages too.
 const nav = [
-  { href: "/#work", label: "Work" },
-  { href: "/about/", label: "About" },
-  { href: "/about/#contact", label: "Contact" },
+  { href: "/", label: "Work", active: path === "/" || path.startsWith("/work/") },
+  { href: "/about/", label: "About", active: path.startsWith("/about") },
 ];
+const email = "imaltzer@gmail.com";
 ---
 <!doctype html>
 <html lang="en">
@@ -38,7 +44,7 @@ const nav = [
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta name="theme-color" content="#0b0b0c" />
+    <meta name="theme-color" content="#ffffff" />
 
     <!-- Open Graph: controls the preview card when the link is shared -->
     <meta property="og:type" content="website" />
@@ -48,58 +54,60 @@ const nav = [
     {ogImage && <meta property="og:image" content={ogImage} />}
     <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
 
-    <Font cssVariable="--font-display" preload />
     <Font cssVariable="--font-body" preload />
 
     <!-- Flag that JS is running, so reveal animations only hide content
          when something will un-hide it. -->
     <script is:inline>document.documentElement.classList.add("js");</script>
 
-    <!-- Client-side page transitions (cross-fades + shared-element morphs).
-         Left out of the private preview build, whose sandbox blocks the
-         browser-history API the router depends on. -->
+    <!-- Client-side page transitions. Left out of the private preview build,
+         whose sandbox blocks the browser-history API the router needs. -->
     {!import.meta.env.PUBLIC_PREVIEW && <ClientRouter />}
   </head>
   <body>
     <a class="skip visually-hidden" href="#main">Skip to content</a>
 
-    <header class="site-header wrap">
-      <a href="/" class="home" aria-label="Isaac Maltzer, home">
-        <Logo size={40} />
-        <span class="name">Isaac Maltzer</span>
-      </a>
-      <nav aria-label="Main">
-        <ul>
-          {nav.map((item) => (
-            <li>
-              <a href={item.href} aria-current={path === item.href ? "page" : undefined}>
-                {item.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </header>
-
-    <main id="main">
-      <slot />
-    </main>
-
-    <footer class="site-footer">
-      <div class="wrap">
-        <p class="display cta">
-          Let's make<br />something <span class="hl">move.</span>
-        </p>
-        <div class="row">
-          <a class="mail" href="mailto:imaltzer@gmail.com">imaltzer@gmail.com</a>
-          <ul class="social">
-            <li><a href="https://www.linkedin.com/in/isaac-maltzer/" rel="me noopener" target="_blank">LinkedIn</a></li>
-            <li><a href="https://vimeo.com/isaacmaltzer" rel="me noopener" target="_blank">Vimeo</a></li>
-          </ul>
-          <p class="copy">© {new Date().getFullYear()} Isaac Maltzer</p>
+    <div class="shell">
+      <aside class="sidebar" data-sidebar>
+        <div class="top">
+          <a href="/" class="id">
+            <span class="name">Isaac Maltzer</span>
+            <span class="role muted">Creative Director &amp; Motion Designer</span>
+          </a>
+          <button class="pill icon menu-btn" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-btn>
+            <span class="visually-hidden">Menu</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 16h14" /></svg>
+          </button>
         </div>
-      </div>
-    </footer>
+
+        <div class="menu" id="site-menu">
+          <nav aria-label="Main">
+            <ul>
+              {nav.map((item) => (
+                <li><a class="pill" href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a></li>
+              ))}
+            </ul>
+          </nav>
+
+          <div class="contact">
+            <div class="row">
+              <a class="pill" href={`mailto:${email}`}>Say hello!</a>
+              <a class="pill icon" href="https://www.linkedin.com/in/isaac-maltzer/" target="_blank" rel="me noopener" aria-label="LinkedIn">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.94 8.5H3.56V20h3.38V8.5ZM5.25 3a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92ZM20.44 13.4c0-3.1-1.65-4.55-3.86-4.55a3.34 3.34 0 0 0-3.02 1.66V8.5h-3.37V20h3.37v-5.7c0-1.5.29-2.95 2.14-2.95 1.83 0 1.86 1.71 1.86 3.05V20h3.38v-6.6Z"/></svg>
+              </a>
+              <a class="pill icon" href="https://vimeo.com/isaacmaltzer" target="_blank" rel="me noopener" aria-label="Vimeo">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.98 7.17c-.09 1.95-1.45 4.61-4.08 8C15.18 18.7 12.88 20.5 11 20.5c-1.17 0-2.15-1.08-2.96-3.24L6.42 11.3c-.6-2.16-1.25-3.24-1.94-3.24-.15 0-.68.32-1.58.95L1.95 7.8c1-.87 1.97-1.75 2.94-2.62 1.32-1.14 2.32-1.74 2.98-1.8 1.56-.15 2.53.92 2.89 3.2.39 2.47.66 4 .81 4.6.45 2.04.94 3.06 1.48 3.06.42 0 1.05-.66 1.89-1.99.84-1.32 1.29-2.33 1.35-3.02.12-1.14-.33-1.72-1.35-1.72-.48 0-.97.11-1.48.33.98-3.22 2.86-4.78 5.63-4.69 2.06.06 3.03 1.4 2.9 4.02Z"/></svg>
+              </a>
+            </div>
+            <p class="copy muted">© {new Date().getFullYear()} Isaac Maltzer</p>
+          </div>
+        </div>
+      </aside>
+
+      <main id="main">
+        <slot />
+      </main>
+    </div>
 
     <script>
       // Scroll reveal: watch every [data-reveal] element and add .is-in once it
@@ -115,15 +123,31 @@ const nav = [
               }
             }
           },
-          { rootMargin: "0px 0px -8% 0px" },
+          { rootMargin: "0px 0px -6% 0px" },
         );
         document.querySelectorAll("[data-reveal]:not(.is-in)").forEach((el) => io.observe(el));
       }
+
+      // Phone menu: the button flips aria-expanded, and CSS shows/hides the
+      // menu from that attribute. Using the accessibility attribute as the
+      // styling hook means screen readers and visuals can never disagree.
+      function initMenu() {
+        const btn = document.querySelector<HTMLButtonElement>("[data-menu-btn]");
+        // Guard against wiring it up twice (init runs on load AND on
+        // astro:page-load). Check the attribute exists: its value is "",
+        // and an empty string counts as false in JavaScript.
+        if (!btn || "ready" in btn.dataset) return;
+        btn.dataset.ready = "";
+        btn.addEventListener("click", () => {
+          btn.setAttribute("aria-expanded", String(btn.getAttribute("aria-expanded") !== "true"));
+        });
+      }
+
       // Run now, and again after each ClientRouter navigation (the page doesn't
-      // fully reload between routes). initReveal skips elements already done,
-      // so running it twice is harmless.
-      initReveal();
-      document.addEventListener("astro:page-load", initReveal);
+      // fully reload between routes).
+      function init() { initReveal(); initMenu(); }
+      init();
+      document.addEventListener("astro:page-load", init);
     </script>
   </body>
 </html>
@@ -132,73 +156,56 @@ const nav = [
   .skip:focus {
     position: fixed; top: 1rem; left: 1rem; z-index: 100;
     width: auto; height: auto; clip-path: none;
-    background: var(--mint); color: var(--mint-ink); padding: 0.5rem 1rem;
+    background: var(--text); color: var(--bg); padding: 0.5rem 1rem;
+    border-radius: var(--pill);
   }
 
-  .site-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-block: 1.25rem;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    /* frosted bar so content scrolling underneath stays legible */
-    background: color-mix(in srgb, var(--ink) 82%, transparent);
+  /* ---- Phone first: sidebar is a top bar ---- */
+  .sidebar {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
+    padding: 1.25rem var(--gutter);
   }
-  .home {
-    display: flex; align-items: center; gap: 0.75rem;
-    text-decoration: none;
-  }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .id { display: grid; text-decoration: none; line-height: 1.15; }
   .name {
-    font-weight: 600;
-    letter-spacing: 0.02em;
-  }
-  nav ul {
-    display: flex; gap: clamp(1rem, 3vw, 2rem);
-    list-style: none; padding: 0;
-  }
-  nav a {
-    text-decoration: none;
-    font-size: var(--step--1);
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-    transition: color 200ms;
-  }
-  nav a:hover, nav a[aria-current="page"] { color: var(--paper); }
-
-  @media (max-width: 520px) {
-    .name { display: none; }
-  }
-
-  main { flex: 1; }
-
-  .site-footer {
-    border-top: 1px solid var(--line);
-    margin-top: clamp(4rem, 10vw, 9rem);
-    padding-block: clamp(3rem, 8vw, 6rem) 2rem;
-  }
-  .cta { font-size: var(--step-4); margin-bottom: clamp(2rem, 5vw, 4rem); }
-  .hl { color: var(--mint); }
-  .row {
-    display: flex; flex-wrap: wrap; align-items: baseline;
-    gap: 1rem 2.5rem;
-  }
-  .mail {
-    font-size: var(--step-1);
+    font-size: var(--step-2);
     font-weight: 500;
-    text-decoration-color: var(--mint);
-    text-underline-offset: 6px;
-    text-decoration-thickness: 2px;
+    letter-spacing: -0.035em;
   }
-  .mail:hover { color: var(--mint); }
-  .social { display: flex; gap: 1.5rem; list-style: none; padding: 0; }
-  .social a { color: var(--muted); text-decoration: none; }
-  .social a:hover { color: var(--paper); }
-  .copy { margin-left: auto; color: var(--muted); font-size: var(--step--1); }
+  .role { font-size: var(--step--1); margin-top: 0.35rem; text-wrap: balance; }
+
+  .menu { display: none; padding-top: 1.5rem; }
+  .sidebar:has([aria-expanded="true"]) .menu { display: grid; gap: 2rem; }
+
+  nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .row { display: flex; gap: 0.5rem; }
+  .copy { font-size: 0.8rem; margin-top: 1.25rem; }
+
+  main { padding: 0 var(--gutter) var(--gutter); }
+
+  /* ---- Desktop: fixed sidebar + content column ---- */
+  @media (min-width: 1024px) {
+    .shell {
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    }
+    .sidebar {
+      height: 100dvh;
+      display: flex; flex-direction: column;
+      padding: 2.5rem 2rem;
+      background: var(--bg);
+      backdrop-filter: none;
+    }
+    .name { font-size: 2rem; }
+    .menu-btn { display: none; }
+    .menu, .sidebar:has([aria-expanded="true"]) .menu {
+      display: flex; flex-direction: column; justify-content: space-between;
+      flex: 1; padding-top: 4rem;
+    }
+    nav ul { flex-direction: column; align-items: flex-start; }
+    main { padding: 2.5rem 2.5rem 2.5rem 0; }
+  }
 </style>

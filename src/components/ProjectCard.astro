@@ -7,72 +7,72 @@ interface Props {
   index?: number;
 }
 const { project, index = 0 } = Astro.props;
-const { title, client, roles, thumbnail } = project.data;
+const { title, client, thumbnail } = project.data;
 ---
-<a class="card" href={`/work/${project.id}/`} data-reveal style={`--i: ${index % 3}`}>
+<a class="card" href={`/work/${project.id}/`} data-reveal style={`--i: ${index % 2}`}>
   <div class="media">
     <Image
       src={thumbnail}
       alt=""
-      widths={[480, 720, 960]}
-      sizes="(min-width: 1100px) 33vw, (min-width: 700px) 50vw, 100vw"
+      widths={[480, 720, 960, 1280]}
+      sizes="(min-width: 1024px) calc((100vw - 340px) / 2), (min-width: 700px) 50vw, 100vw"
       transition:name={`media-${project.id}`}
     />
   </div>
-  <div class="meta">
-    <p class="client">{client}</p>
-    <h3 class="title">{title}</h3>
-    {roles.length > 0 && <p class="roles">{roles.join(" · ")}</p>}
-  </div>
+  <p class="caption"><span class="client">{client}</span> <span class="title">{title}</span></p>
 </a>
 
 <style>
-  .card {
-    display: block;
-    text-decoration: none;
-  }
+  .card { display: block; text-decoration: none; position: relative; }
   .media {
     position: relative;
-    /* Every card uses the same frame so rows line up. Tall videos (like the
-       4:5 Power Digital spot) are center-cropped here; their project page
-       still plays them at their real shape. */
     aspect-ratio: 16 / 9;
     overflow: hidden;
     border-radius: var(--radius);
-    background: var(--ink-2);
-  }
-  /* The mint block from the logo, peeking out on hover. */
-  .media::after {
-    content: "";
-    position: absolute; inset: 0;
-    border: 3px solid var(--mint);
-    border-radius: inherit;
-    opacity: 0;
-    transition: opacity 300ms var(--ease-out);
+    background: var(--surface);
   }
   .media :global(img) {
     width: 100%; height: 100%;
     object-fit: cover;
     transition: scale 900ms var(--ease-out);
   }
-  .card:hover .media :global(img),
-  .card:focus-visible .media :global(img) { scale: 1.05; }
-  .card:hover .media::after,
-  .card:focus-visible .media::after { opacity: 1; }
 
-  .meta { padding-top: 0.9rem; }
-  .client {
+  /* Caption: a white pill that rises in on hover, so the grid reads as pure
+     imagery until you ask for more. */
+  .caption {
+    position: absolute; left: 0.9rem; bottom: 0.9rem;
+    max-width: calc(100% - 1.8rem);
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--pill);
+    background: var(--bg);
     font-size: var(--step--1);
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--mint);
+    line-height: 1.3;
+    opacity: 0; translate: 0 6px;
+    transition: opacity 300ms var(--ease-out), translate 300ms var(--ease-out);
   }
-  .title {
-    font-size: var(--step-1);
-    font-weight: 600;
-    line-height: 1.25;
-    margin-top: 0.2rem;
+  .client { color: var(--muted); }
+  .title { font-weight: 500; }
+
+  @media (hover: hover) {
+    .card:hover .media :global(img), .card:focus-visible .media :global(img) { scale: 1.03; }
+    .card:hover .caption, .card:focus-visible .caption { opacity: 1; translate: 0 0; }
   }
-  .roles { color: var(--muted); font-size: var(--step--1); margin-top: 0.3rem; }
+  /* Touch screens have no hover, so the caption sits under the image. */
+  @media (hover: none) {
+    .caption {
+      position: static; max-width: none;
+      padding: 0.6rem 0.25rem 0;
+      background: none;
+      opacity: 1; translate: none;
+    }
+  }
+  /* A hairline drawn inside the tile, so thumbnails with white backgrounds
+     still read as tiles on the white page. */
+  .media::after {
+    content: "";
+    position: absolute; inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.07);
+    pointer-events: none;
+  }
 </style>

@@ -20,16 +20,9 @@ export default defineConfig({
   fonts: [
     {
       provider: fontProviders.google(),
-      name: "Anton",
-      cssVariable: "--font-display",
-      weights: [400],
-      fallbacks: ["Impact", "Arial Narrow", "sans-serif"],
-    },
-    {
-      provider: fontProviders.google(),
       name: "Inter",
       cssVariable: "--font-body",
-      weights: [400, 500, 600],
+      weights: [400, 500],
       fallbacks: ["system-ui", "sans-serif"],
     },
   ],

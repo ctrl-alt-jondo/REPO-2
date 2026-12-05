@@ -13,8 +13,8 @@ free to host, and can't be "hacked" the way a WordPress install can.
 src/
 ├── content/projects/   ← ONE MARKDOWN FILE PER PROJECT. This is where you'll work most.
 ├── assets/thumbs/      ← Poster images (Astro auto-resizes them and converts them to WebP)
-├── components/         ← Reusable pieces: Logo, ProjectCard, VideoPlayer
-├── layouts/Base.astro  ← Shared <head>, header, footer, scroll-reveal script
+├── components/         ← Reusable pieces: ProjectCard, VideoPlayer
+├── layouts/Base.astro  ← Shared <head>, sidebar, scroll-reveal + menu scripts
 ├── pages/              ← Each file = a URL
 │   ├── index.astro         → /
 │   ├── about.astro         → /about/
