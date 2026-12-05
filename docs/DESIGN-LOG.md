@@ -110,6 +110,16 @@ Built with Claude Code (cloud sessions), starting 5 Dec 2026.
 - Takeaway: the white, minimal base with mint as the only accent is the identity.
   Animated colour fields fight the work.
 
+## 8. Copy updates and liquid glass
+
+- "Declaration — Super Bowl 2022" retitled **"ClickUp Super Bowl Spot"** (URL kept).
+- About: "Selected clients" → **"Brands"**; Contact line → "Questions? Concerns?
+  Movie recommendations? Send me a note!" linking to the form.
+- Contact page: public email address and mailto links removed (LinkedIn stays).
+- **Liquid glass nav pill** (Apple-style): while it travels, its edges refract the
+  menu text it passes over: leading edge squeezes, trailing edge stretches,
+  centre magnifies slightly. Warp peaks mid-flow and is zero at rest.
+
 ---
 
 ## Open to-dos

@@ -1,5 +1,5 @@
 ---
-title: "Declaration — Super Bowl 2022"
+title: "ClickUp Super Bowl Spot"
 client: "ClickUp"
 roles: ["VFX Lead", "UI Design", "Compositing"]
 video:

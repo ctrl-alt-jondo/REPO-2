@@ -252,6 +252,42 @@ button { font: inherit; color: inherit; }
 }
 .glass-track.is-flowing .glass-indicator { visibility: visible; }
 
+/* Liquid glass: while flowing, the indicator sits ABOVE the menu text and
+   becomes a lens. Its fill is the same mint gradient as the resting pill but
+   fully opaque (the resting pill's see-through mint over white mixes to these
+   exact colours), so the real text underneath is hidden and only the bent
+   copy inside the lens shows. */
+.glass-track .glass-indicator {
+  z-index: 2;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+    linear-gradient(155deg, #ffffff 0%, #dcfff2 40%, rgb(113 255 211) 100%);
+}
+.glass-indicator .lens {
+  position: absolute; inset: 0;
+  filter: url(#liquid-glass);
+}
+/* Specular rim on top of the lens: light catching the glass edge. */
+.glass-indicator::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 1.5px #fff,
+    inset 1px 0 1px rgb(255 255 255 / 0.7),
+    inset 0 -1px 1.5px rgb(10 110 80 / 0.28),
+    inset -1px 0 1px rgb(10 110 80 / 0.14);
+}
+/* The text copy inside the lens: same layout as the menu, mint-ink text,
+   no glass layers of its own. */
+.lens-copy { position: absolute; margin: 0; }
+.glass-track .lens-copy .pill.glass { color: var(--mint-ink); box-shadow: none; transition: none; }
+.glass-track .lens-copy .pill.glass::after,
+.glass-track .lens-copy .pill.glass::before { display: none; }
+.lens-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
 /* Mint glass behind words inside running text (About headline).
    Sizing a bubble inside a line of text takes two tricks:
    - line-height: 1 inside the bubble makes it hug the letters (an inline

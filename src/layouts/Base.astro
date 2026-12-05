@@ -118,7 +118,14 @@ const nav = [
 
         <div class="menu" id="site-menu">
           <nav aria-label="Main" class="glass-track" data-glass-track>
-            <span class="glass-indicator" aria-hidden="true" data-glass-indicator></span>
+            <span class="glass-indicator" aria-hidden="true" data-glass-indicator><span class="lens" data-lens></span></span>
+            <!-- The lens filter (see the script below). Sizes are set per frame. -->
+            <svg class="lens-defs" width="0" height="0" aria-hidden="true" focusable="false">
+              <filter id="liquid-glass" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+                <feImage x="0" y="0" preserveAspectRatio="none" result="map" />
+                <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </svg>
             <ul>
               {nav.map((item) => (
                 <li class:list={{ "phone-only": item.phoneOnly }}><a class="pill glass" href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a></li>
@@ -133,31 +140,122 @@ const nav = [
             // action across a cut. This script is inline (it runs right here,
             // while the page is still being parsed), so on a full page load
             // the pill is already mid-flow in the first frame the browser paints.
+            //
+            // LIQUID GLASS: while it travels, the pill is a lens. It holds a
+            // copy of the menu text, lined up exactly over the real text, and
+            // an SVG displacement filter bends that copy: hard at the edges,
+            // a gentle magnify in the middle. A displacement map works like
+            // the After Effects effect: red says "shift left/right", green
+            // says "shift up/down", 50% grey means "don't move". The warp's
+            // strength rides on the motion (0 at both ends, peak mid-stretch),
+            // so the landing frame matches the resting pill exactly.
             (function () {
-              var KEY = "nav-flow", FLOW_MS = 520;
+              var KEY = "nav-flow", FLOW_MS = 520, WARP = 0.75;
               function box(p) { return { left: p.offsetLeft, top: p.offsetTop, width: p.offsetWidth, height: p.offsetHeight }; }
-              function px(b) { return { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }; }
+              function lerp(a, b, t) { return a + (b - a) * t; }
+              function mix(a, b, t) { return { left: lerp(a.left, b.left, t), top: lerp(a.top, b.top, t), width: lerp(a.width, b.width, t), height: lerp(a.height, b.height, t) }; }
+
+              // cubic-bezier(0.65, 0, 0.35, 1), the same in-out curve as before,
+              // solved in JS because we now draw each frame ourselves.
+              function bezier(x1, y1, x2, y2) {
+                var cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+                var cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+                return function (x) {
+                  var t = x;
+                  for (var i = 0; i < 8; i++) {
+                    var fx = ((ax * t + bx) * t + cx) * t - x, d = (3 * ax * t + 2 * bx) * t + cx;
+                    if (Math.abs(fx) < 1e-5 || !d) break;
+                    t -= fx / d;
+                  }
+                  return ((ay * t + by) * t + cy) * t;
+                };
+              }
+              var ease = bezier(0.65, 0, 0.35, 1);
+
+              // The displacement map, drawn once into a canvas. Each axis is
+              // handled separately (red from x only, green from y only), so the
+              // map can stretch with the pill without its edges going wrong.
+              var mapUrl;
+              function lensMap() {
+                if (mapUrl) return mapUrl;
+                var N = 128, cv = document.createElement("canvas");
+                cv.width = cv.height = N;
+                var g = cv.getContext("2d"), img = g.createImageData(N, N), d = img.data;
+                function f(u) {                       // u: 0..1 across the pill
+                  var c = u * 2 - 1, a = Math.abs(c), band = 0.38;
+                  var edge = a > 1 - band ? Math.pow((a - (1 - band)) / band, 2) : 0;
+                  var v = Math.sign(c) * edge - c * 0.14;   // outward at edges, inward = magnify
+                  return Math.max(-1, Math.min(1, v));
+                }
+                for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+                  var i = (y * N + x) * 4;
+                  d[i] = 128 + 127 * f((x + 0.5) / N);
+                  d[i + 1] = 128 + 127 * f((y + 0.5) / N);
+                  d[i + 2] = 128; d[i + 3] = 255;
+                }
+                g.putImageData(img, 0, 0);
+                return (mapUrl = cv.toDataURL());
+              }
+
               function play(track, from, to, elapsed) {
                 var ind = track.querySelector("[data-glass-indicator]");
+                var lens = track.querySelector("[data-lens]");
+                var filt = document.getElementById("liquid-glass");
+                var ul = track.querySelector(":scope > ul");
                 if (!ind) return;
-                var b = box(to), frames;
-                if (from) {
-                  var a = box(from);
+                var a = from ? box(from) : null, b = box(to), span;
+                if (a) {
                   var l = Math.min(a.left, b.left), t = Math.min(a.top, b.top);
-                  var span = { left: l, top: t,
+                  span = { left: l, top: t,
                     width: Math.max(a.left + a.width, b.left + b.width) - l,
                     height: Math.max(a.top + a.height, b.top + b.height) - t };
-                  // Start, a stretched shape spanning both pills, destination:
-                  // like a liquid drop pulled from one spot to the next.
-                  frames = [px(a), Object.assign(px(span), { offset: 0.45 }), px(b)];
-                } else {
-                  frames = [Object.assign(px(b), { opacity: 0 }), Object.assign(px(b), { opacity: 1 })];
                 }
-                Object.assign(ind.style, px(b));
+
+                // The text copy inside the lens, built fresh each time so it
+                // matches the menu exactly (inert: not clickable or focusable).
+                var copy = null, feImg, feMap;
+                if (lens && filt && ul && a) {
+                  copy = ul.cloneNode(true);
+                  copy.className += " lens-copy";
+                  copy.setAttribute("inert", "");
+                  copy.querySelectorAll("a").forEach(function (x) { x.removeAttribute("aria-current"); x.setAttribute("tabindex", "-1"); x.dataset.ready = ""; });
+                  copy.style.width = ul.offsetWidth + "px";
+                  lens.replaceChildren(copy);
+                  feImg = filt.querySelector("feImage");
+                  feMap = filt.querySelector("feDisplacementMap");
+                  var url = lensMap();
+                  feImg.setAttribute("href", url);
+                  feImg.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", url);
+                }
+
+                function frame(p) {                  // p: 0..1 linear time
+                  var e = ease(p), r;
+                  if (!a) { r = b; ind.style.opacity = String(e); }
+                  else r = e < 0.45 ? mix(a, span, e / 0.45) : mix(span, b, (e - 0.45) / 0.55);
+                  ind.style.left = r.left + "px"; ind.style.top = r.top + "px";
+                  ind.style.width = r.width + "px"; ind.style.height = r.height + "px";
+                  if (copy) {
+                    copy.style.left = (ul.offsetLeft - r.left) + "px";
+                    copy.style.top = (ul.offsetTop - r.top) + "px";
+                    // Filter region: twice the pill, so the edges can pull in
+                    // text from just outside it.
+                    filt.setAttribute("x", -r.width / 2); filt.setAttribute("y", -r.height / 2);
+                    filt.setAttribute("width", r.width * 2); filt.setAttribute("height", r.height * 2);
+                    feImg.setAttribute("width", r.width); feImg.setAttribute("height", r.height);
+                    var bell = 4 * e * (1 - e);       // 0 at rest, 1 mid-flow
+                    feMap.setAttribute("scale", (Math.min(r.width, r.height) * WARP * bell).toFixed(2));
+                  }
+                }
+
+                var dur = a ? FLOW_MS : 250, start = performance.now() - elapsed;
                 track.classList.add("is-flowing");
-                var anim = ind.animate(frames, { duration: from ? FLOW_MS : 250, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
-                anim.currentTime = elapsed;
-                anim.finished.then(function () { track.classList.remove("is-flowing"); });
+                frame(Math.min(1, elapsed / dur));
+                (function tick(now) {
+                  var p = Math.min(1, (now - start) / dur);
+                  frame(p);
+                  if (p < 1 && ind.isConnected) requestAnimationFrame(tick);
+                  else { track.classList.remove("is-flowing"); ind.style.opacity = ""; if (lens) lens.replaceChildren(); }
+                })(performance.now());
               }
               function resume() {
                 var note;

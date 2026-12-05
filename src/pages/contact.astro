@@ -18,7 +18,7 @@ const thanksUrl = new URL("/contact/?sent=1", Astro.site).href;
   <section class="contact">
     <h1 class="display" data-reveal>Say hello.</h1>
     <p class="lede muted" data-reveal style="--i:1">
-      Questions? Concerns? Movie recommendations? Talk to me! You can also email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or find me on <a href="https://www.linkedin.com/in/isaac-maltzer/" target="_blank" rel="me noopener">LinkedIn</a>.
+      Questions? Concerns? Movie recommendations? Talk to me! You can also find me on <a href="https://www.linkedin.com/in/isaac-maltzer/" target="_blank" rel="me noopener">LinkedIn</a>.
     </p>
 
     <form class="form" action={ENDPOINT} method="POST" data-contact-form data-ajax={AJAX_ENDPOINT} data-reveal style="--i:2">
@@ -79,7 +79,7 @@ const thanksUrl = new URL("/contact/?sent=1", Astro.site).href;
         form.reset();
         status.textContent = "Thanks! Your message is on its way.";
       } catch {
-        status.textContent = "That didn't go through. Please email me directly instead.";
+        status.textContent = "That didn't go through. Please try again in a moment, or message me on LinkedIn.";
       } finally {
         button.disabled = false;
       }

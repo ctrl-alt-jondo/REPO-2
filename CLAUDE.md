@@ -43,7 +43,8 @@ info, private links). The contact email lives only where the form needs it.
   transitions instead, so both paths must keep working.
 - Fonts via Astro Fonts from Fontshare: Clash Grotesk (display, `--font-display`),
   Satoshi (body, `--font-body`).
-- Contact form posts to FormSubmit (activated and tested Dec 2026).
+- Contact form posts to FormSubmit (activated and tested Dec 2026). No email
+  address is shown on the site; it remains only in the form endpoint.
 
 ## Design system (current, approved)
 
@@ -62,6 +63,11 @@ info, private links). The contact email lives only where the form needs it.
   page load starts at the click; the flow's start time is saved in
   `sessionStorage` and the new page resumes it mid-motion (`window.__navFlow`,
   inline script after `</nav>` in `Base.astro`).
+  **Liquid glass**: while flowing, the indicator is a lens above the menu text:
+  it carries an inert copy of the `<ul>` bent by an SVG displacement filter
+  (`#liquid-glass`, map drawn once on a canvas; edges push, centre magnifies).
+  Warp strength = `WARP` × bell curve of progress, so it's 0 at both ends and
+  the handoff to the resting pill stays exact. Driven per frame by rAF.
 - **Playful sidebar letters**: "Creative Director" letters flash mint/teal/blue/
   indigo/violet/purple and fade back; "Motion Designer" letters dodge the cursor
   (34px radius, max 6px, 700ms overshoot ease).
