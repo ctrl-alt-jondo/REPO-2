@@ -19,10 +19,19 @@ export default defineConfig({
   // your own domain: faster, and no third-party request on every page view.
   fonts: [
     {
+      // Editorial serif for headlines and titles; the italic is the accent.
+      provider: fontProviders.google(),
+      name: "Playfair Display",
+      cssVariable: "--font-serif",
+      weights: [400],
+      styles: ["normal", "italic"],
+      fallbacks: ["Georgia", "serif"],
+    },
+    {
       provider: fontProviders.google(),
       name: "Inter",
       cssVariable: "--font-body",
-      weights: [400, 500],
+      weights: [300, 400, 500],
       fallbacks: ["system-ui", "sans-serif"],
     },
   ],

@@ -8,7 +8,9 @@ const [reel] = await getProjects("reel");
 const work = await getProjects("work");
 ---
 <Base>
-  <h1 class="visually-hidden">Isaac Maltzer: selected work</h1>
+  <h1 class="intro serif" data-reveal>
+    I'm Isaac, a <em>creative director</em> and motion designer who leads teams to incredible outcomes.
+  </h1>
   <div class="grid">
     {reel && (
       <div class="reel" data-reveal>
@@ -27,6 +29,11 @@ const work = await getProjects("work");
 </Base>
 
 <style>
+  .intro {
+    font-size: var(--step-3);
+    max-width: 18em;
+    margin-block: clamp(1.5rem, 6vw, 5rem) clamp(2rem, 5vw, 3.5rem);
+  }
   /* Row-based grid: cards read left to right, then down, in `order`.
      minmax(0, 1fr) stops a long title from stretching a column. */
   .grid {

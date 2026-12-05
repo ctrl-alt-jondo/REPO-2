@@ -9,24 +9,27 @@
 :root {
   /* Color */
   --bg: #ffffff;           /* page */
-  --surface: #f2f2f0;      /* pills, image placeholders */
-  --text: #111111;         /* primary text */
-  --muted: #6e6e6b;        /* secondary text (passes WCAG AA on white) */
-  --line: #e7e7e4;         /* hairlines */
+  --surface: #f3f3f1;      /* image placeholders, icon buttons */
+  --text: #2b2f31;         /* primary text: a soft charcoal, not pure black */
+  --muted: #6f7376;        /* labels, secondary text (passes WCAG AA on white) */
+  --line: #ececea;         /* hairlines */
+  --accent: #c8481a;       /* warm orange-red: active nav, the ✦ mark */
 
   /* Type scale: clamp(min, preferred, max) makes sizes fluid between
      phone and desktop without breakpoints. */
+  --step--2: 0.75rem;      /* uppercase labels */
   --step--1: 0.875rem;
   --step-0: 1rem;
-  --step-1: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
-  --step-2: clamp(1.75rem, 1.4rem + 1.5vw, 2.75rem);
+  --step-1: clamp(1.125rem, 1.05rem + 0.35vw, 1.3rem);
+  --step-2: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  --step-3: clamp(2.5rem, 1.8rem + 3vw, 4rem);
 
   /* Space & shape */
   --gutter: clamp(1.25rem, 0.8rem + 1.5vw, 2rem);
   --gap: clamp(0.75rem, 0.5rem + 0.8vw, 1.5rem);
   --sidebar: 300px;
-  --radius: 20px;          /* image tiles */
-  --pill: 999px;           /* buttons, nav */
+  --radius: 6px;           /* image tiles: crisp, editorial */
+  --pill: 999px;
 
   /* Motion: shared easing curves, the same idea as your graph editor presets */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);      /* expo out */
@@ -51,7 +54,9 @@ body {
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--step-0);
-  line-height: 1.6;
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
 }
@@ -72,28 +77,42 @@ button { font: inherit; color: inherit; }
    Shared pieces
    ========================================================================== */
 
-/* Pill button: nav items, "Say hello!", icon buttons. */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.5rem;
-  padding: 0 1.1rem;
-  border: 0;
-  border-radius: var(--pill);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--step--1);
-  font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 200ms, color 200ms;
+/* --- Type roles -------------------------------------------------------
+   Three voices, used everywhere:
+   .serif  headlines and titles. <em> inside turns italic: the accent.
+   .label  tiny uppercase, widely tracked: nav, metadata, captions' details.
+   body    light sans for reading.
+   ---------------------------------------------------------------------- */
+.serif {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
 }
-.pill:hover { background: #e6e6e3; }
-.pill[aria-current="page"] { background: var(--text); color: var(--bg); }
-.pill.icon { width: 2.5rem; padding: 0; }
-.pill svg { width: 1.05rem; height: 1.05rem; }
+.serif em { font-style: italic; }
+
+.label {
+  font-size: var(--step--2);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+a.label { text-decoration: none; transition: color 200ms; }
+a.label:hover { color: var(--text); }
+a.label[aria-current="page"] { color: var(--accent); }
+/* The ✦ mark: a typographic ornament in the accent colour. */
+.star { color: var(--accent); }
+
+/* Round icon button (phone menu). */
+.icon-btn {
+  display: inline-grid; place-items: center;
+  width: 2.5rem; height: 2.5rem;
+  border: 0; border-radius: var(--pill);
+  background: var(--surface);
+  cursor: pointer;
+}
+.icon-btn svg { width: 1.1rem; height: 1.1rem; }
 
 .muted { color: var(--muted); }
 
