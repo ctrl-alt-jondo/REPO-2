@@ -82,8 +82,6 @@ const external =
           media = f;
         }
         el.replaceChildren(media);
-        // Tell the animated backdrop to rest while a video plays.
-        document.dispatchEvent(new CustomEvent("media:play"));
         el.classList.add("is-playing");
         media.focus();
       });

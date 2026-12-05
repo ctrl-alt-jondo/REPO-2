@@ -46,11 +46,8 @@ html {
   scroll-behavior: smooth;
 }
 
-/* The page colour shows only before the backdrop paints (or if it can't). */
-html { background: #5a2f74; }
-
 body {
-  background: transparent;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--step-0);
@@ -85,7 +82,7 @@ button { font: inherit; color: inherit; }
   padding: 0 1.1rem;
   border: 0;
   border-radius: var(--pill);
-  background: rgb(17 17 17 / 0.06);   /* a tint, so it works on glass */
+  background: var(--surface);
   color: var(--text);
   font-size: var(--step--1);
   font-weight: 500;
@@ -93,23 +90,12 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
   transition: background 200ms, color 200ms;
 }
-.pill:hover { background: rgb(17 17 17 / 0.11); }
+.pill:hover { background: #e6e6e3; }
 .pill[aria-current="page"] { background: var(--text); color: var(--bg); }
 .pill.icon { width: 2.5rem; padding: 0; }
 .pill svg { width: 1.05rem; height: 1.05rem; }
 
 .muted { color: var(--muted); }
-
-/* Frosted glass: translucent white plus a blur of whatever is behind it.
-   This is how text stays readable on the moving gradient: the colour glows
-   through, but the panel evens it out to a light, calm surface. */
-.glass {
-  background: rgb(255 255 255 / 0.74);
-  backdrop-filter: blur(24px) saturate(1.2);
-  -webkit-backdrop-filter: blur(24px) saturate(1.2);
-  border: 1px solid rgb(255 255 255 / 0.5);
-  border-radius: var(--radius);
-}
 
 .visually-hidden {
   position: absolute !important;

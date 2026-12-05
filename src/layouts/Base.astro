@@ -8,7 +8,6 @@
 // into a top bar with a menu button.
 import { ClientRouter } from "astro:transitions";
 import { Font } from "astro:assets";
-import SiteBackdrop from "../components/SiteBackdrop.astro";
 import "../styles/global.css";
 
 interface Props {
@@ -68,12 +67,8 @@ const email = "imaltzer@gmail.com";
   <body>
     <a class="skip visually-hidden" href="#main">Skip to content</a>
 
-    <!-- transition:persist keeps the same canvas alive across page changes,
-         so the gradient flows continuously instead of restarting. -->
-    <div transition:persist="backdrop"><SiteBackdrop /></div>
-
     <div class="shell">
-      <aside class="sidebar glass" data-sidebar>
+      <aside class="sidebar" data-sidebar>
         <div class="top">
           <a href="/" class="id">
             <span class="name">Isaac Maltzer</span>
@@ -167,9 +162,11 @@ const email = "imaltzer@gmail.com";
 
   /* ---- Phone first: sidebar is a top bar ---- */
   .sidebar {
-    position: sticky; top: var(--gap); z-index: 10;
-    margin: var(--gap) var(--gap) 0;
-    padding: 1.1rem 1.25rem;
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 1.25rem var(--gutter);
   }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .id { display: grid; text-decoration: none; line-height: 1.15; }
@@ -187,7 +184,7 @@ const email = "imaltzer@gmail.com";
   .row { display: flex; gap: 0.5rem; }
   .copy { font-size: 0.8rem; margin-top: 1.25rem; }
 
-  main { padding: var(--gap); }
+  main { padding: 0 var(--gutter) var(--gutter); }
 
   /* ---- Desktop: fixed sidebar + content column ---- */
   @media (min-width: 1024px) {
@@ -196,11 +193,11 @@ const email = "imaltzer@gmail.com";
       grid-template-columns: var(--sidebar) minmax(0, 1fr);
     }
     .sidebar {
-      /* A floating glass panel the height of the window, minus the gap. */
-      height: calc(100dvh - 2 * var(--gap));
-      margin: var(--gap) 0 var(--gap) var(--gap);
+      height: 100dvh;
       display: flex; flex-direction: column;
-      padding: 2rem 1.75rem;
+      padding: 2.5rem 2rem;
+      background: var(--bg);
+      backdrop-filter: none;
     }
     .name { font-size: 2rem; }
     .menu-btn { display: none; }
@@ -209,6 +206,6 @@ const email = "imaltzer@gmail.com";
       flex: 1; padding-top: 4rem;
     }
     nav ul { flex-direction: column; align-items: flex-start; }
-    main { padding: var(--gap); }
+    main { padding: 2.5rem 2.5rem 2.5rem 0; }
   }
 </style>

@@ -36,7 +36,7 @@ const { Content } = await render(project);
       eager
     />
 
-    <div class="info glass">
+    <div class="info">
       <header>
         <p class="muted">{client}</p>
         <h1>{title}</h1>
@@ -53,8 +53,8 @@ const { Content } = await render(project);
     </div>
 
     <nav class="pager" aria-label="More work">
-      <a class="pill glass" href={`/work/${prev.id}/`} rel="prev">← {prev.data.title}</a>
-      <a class="pill glass" href={`/work/${next.id}/`} rel="next">{next.data.title} →</a>
+      <a class="pill" href={`/work/${prev.id}/`} rel="prev">← {prev.data.title}</a>
+      <a class="pill" href={`/work/${next.id}/`} rel="next">{next.data.title} →</a>
     </nav>
   </article>
 </Base>
@@ -63,8 +63,8 @@ const { Content } = await render(project);
   .info {
     display: grid;
     gap: 1rem 3rem;
-    margin-top: var(--gap);
-    padding: clamp(1.25rem, 3vw, 2.25rem);
+    margin-top: 2rem;
+    max-width: 1100px;
   }
   @media (min-width: 900px) { .info { grid-template-columns: 2fr 3fr; } }
   h1 {
@@ -81,6 +81,8 @@ const { Content } = await render(project);
 
   .pager {
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem;
-    margin-top: var(--gap);
+    margin-top: clamp(3rem, 8vw, 5rem);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
   }
 </style>
