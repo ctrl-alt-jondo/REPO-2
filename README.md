@@ -1,0 +1,97 @@
+# isaacmaltzer.com
+
+Portfolio site for Isaac Maltzer. Built with [Astro](https://astro.build), deployed to GitHub Pages.
+
+## How it works (the 60-second version)
+
+Astro is a **static site generator**. You write pages as components; `npm run build`
+turns them into plain HTML, CSS, and images in `dist/`. That folder is the whole site.
+No server or database runs it: GitHub Pages just serves the files. That's why it's fast,
+free to host, and can't be "hacked" the way a WordPress install can.
+
+```
+src/
+├── content/projects/   ← ONE MARKDOWN FILE PER PROJECT. This is where you'll work most.
+├── assets/thumbs/      ← Poster images (Astro auto-resizes them and converts them to WebP)
+├── components/         ← Reusable pieces: Logo, ProjectCard, VideoPlayer
+├── layouts/Base.astro  ← Shared <head>, header, footer, scroll-reveal script
+├── pages/              ← Each file = a URL
+│   ├── index.astro         → /
+│   ├── about.astro         → /about/
+│   ├── 404.astro           → shown for unknown URLs
+│   └── work/[slug].astro   → /work/<project-file-name>/ (one page per project)
+├── styles/global.css   ← Design tokens (colors, type scale, easing) + base styles
+└── content.config.ts   ← The "schema": which fields every project must have
+public/                 ← Copied as-is (favicon, CNAME)
+.github/workflows/      ← The robot that builds + deploys on every push to main
+```
+
+## Adding a project
+
+1. Drop a poster image in `src/assets/thumbs/`.
+2. Create `src/content/projects/my-new-project.md`:
+
+```md
+---
+title: "Project Title"
+client: "Client Name"
+roles: ["Design", "Animation"]
+video:
+  provider: vimeo        # vimeo | youtube | file
+  id: "123456789"        # Vimeo/YouTube ID, or a full .mp4 URL for `file`
+aspect: "16/9"           # 16/9, 4/5, 1/1, 9/16...
+thumbnail: ../../assets/thumbs/my-poster.jpg
+section: work            # reel | work | random
+order: 15                # lower = earlier; gaps of 10 let you slot things in
+---
+A paragraph or three about the project. Plain Markdown: **bold**, links, lists all work.
+```
+
+The file name becomes the URL (`/work/my-new-project/`). If you mistype a field, the
+build fails with a message naming the file and field.
+
+## Running it locally
+
+Requires Node 22+.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Then open http://localhost:4321. Edits hot-reload instantly.
+
+## Deploying
+
+Every push to `main` triggers `.github/workflows/deploy.yml`, which builds the site and
+publishes it. Watch it run in the repo's **Actions** tab.
+
+### One-time setup
+
+1. **Repo visibility.** GitHub Pages on a *private* repo needs a paid GitHub plan (Pro).
+   Either make this repo public (nothing secret lives here) or upgrade.
+2. **GitHub → Settings → Pages → Source:** choose **GitHub Actions**.
+3. **Custom domain:** in the same Pages screen, enter `isaacmaltzer.com`, save, and
+   tick **Enforce HTTPS** once the certificate is issued (can take up to ~an hour).
+   `public/CNAME` already contains the domain, so it survives every deploy.
+4. **DNS at WordPress.com** (Upgrades → Domains → isaacmaltzer.com → DNS records):
+   - Remove the existing `A` records for `@` that point at WordPress hosting.
+   - Add four `A` records for `@`:
+     `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - Add a `CNAME` for `www` → `ctrl-alt-jondo.github.io`
+   - **Leave MX/TXT records alone** if you use email on this domain.
+5. (Recommended) Verify the domain under your GitHub account **Settings → Pages**, so
+   nobody else can claim it for their own Pages site.
+
+DNS changes usually show up within minutes, but can take up to 48 hours.
+
+## Known to-dos
+
+- `clickup-onboarding.md` streams a 115 MB MP4 from WordPress's servers. That link will
+  likely break once the WordPress plan ends. Upload it to Vimeo/YouTube and swap the ID.
+- The old site had a contact form. This one uses email links instead (a static site has
+  no server to receive form posts). If you want a form back, Formspree or Basin plug in
+  with no backend code.

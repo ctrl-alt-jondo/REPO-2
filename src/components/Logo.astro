@@ -1,0 +1,21 @@
+---
+// The IM mark, rebuilt as SVG so it's razor sharp at any size and can be
+// recolored with CSS. The mint block sits behind and offset, like the original.
+interface Props { size?: number; }
+const { size = 40 } = Astro.props;
+---
+<svg class="logo" width={size} height={size} viewBox="0 0 50 50" role="img" aria-label="Isaac Maltzer">
+  <rect class="block" x="9.5" y="14" width="38.5" height="34" />
+  <path class="letters" d="M3 7h5.6v41H3zM15 7h7l7 21 7-21h7v41h-6.5V21l-5 15h-5l-5-15v27H15z" />
+</svg>
+
+<style>
+  .logo { display: block; overflow: visible; }
+  .block {
+    fill: var(--mint);
+    transition: transform 400ms var(--ease-out);
+  }
+  .letters { fill: var(--paper); }
+  /* A little nudge on hover: the mint block slides, like a 2-frame offset. */
+  :global(a:hover) > .logo .block { transform: translate(-3px, 3px); }
+</style>

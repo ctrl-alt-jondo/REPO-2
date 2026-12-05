@@ -1,0 +1,110 @@
+---
+// [slug] in the filename makes this a *dynamic route*: one template that
+// generates a page per project. getStaticPaths tells Astro which pages to
+// build: here, one for every Markdown file in src/content/projects.
+import Base from "../../layouts/Base.astro";
+import VideoPlayer from "../../components/VideoPlayer.astro";
+import { render } from "astro:content";
+import { getProjects, type Project } from "../../lib/projects";
+
+export async function getStaticPaths() {
+  const projects = (await getProjects()).filter((p) => p.data.section !== "reel");
+  return projects.map((project, i) => ({
+    params: { slug: project.id },
+    props: {
+      project,
+      prev: projects[i - 1] ?? projects[projects.length - 1],
+      next: projects[i + 1] ?? projects[0],
+    },
+  }));
+}
+
+interface Props { project: Project; prev: Project; next: Project; }
+const { project, prev, next } = Astro.props;
+const { title, client, roles, video, thumbnail, aspect } = project.data;
+const { Content } = await render(project);
+---
+<Base title={title} description={`${client}: ${title}`} image={thumbnail.src}>
+  <article class="wrap">
+    <a class="back" href="/#work">← All work</a>
+
+    <div class="stage">
+      <VideoPlayer
+        provider={video.provider}
+        id={video.id}
+        title={title}
+        poster={thumbnail}
+        aspect={aspect}
+        transitionName={`media-${project.id}`}
+        eager
+      />
+    </div>
+
+    <div class="info">
+      <header>
+        <p class="eyebrow client">{client}</p>
+        <h1 class="display title">{title}</h1>
+      </header>
+      <div class="body">
+        <Content />
+        {roles.length > 0 && (
+          <dl class="roles">
+            <dt class="eyebrow">Role</dt>
+            <dd>{roles.join(" · ")}</dd>
+          </dl>
+        )}
+      </div>
+    </div>
+
+    <nav class="pager" aria-label="More work">
+      <a href={`/work/${prev.id}/`} rel="prev">
+        <span class="eyebrow">Previous</span>
+        <span class="t">{prev.data.title}</span>
+      </a>
+      <a href={`/work/${next.id}/`} rel="next" class="nx">
+        <span class="eyebrow">Next</span>
+        <span class="t">{next.data.title}</span>
+      </a>
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .back {
+    display: inline-block;
+    margin-block: 1.5rem 1.5rem;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .back:hover { color: var(--mint); }
+
+  .info {
+    display: grid;
+    gap: 1.5rem 4rem;
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+  }
+  @media (min-width: 900px) { .info { grid-template-columns: 1fr 1fr; } }
+  .client { color: var(--mint); }
+  .title { font-size: var(--step-3); margin-top: 0.5rem; }
+  .body { font-size: var(--step-1); line-height: 1.55; color: #d8d7d2; }
+  .body :global(p + p) { margin-top: 1em; }
+  .roles { margin-top: 2rem; }
+  .roles dd { margin-top: 0.4rem; font-size: var(--step-0); }
+
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gutter);
+    margin-top: clamp(4rem, 10vw, 7rem);
+    border-top: 1px solid var(--line);
+    padding-top: 2rem;
+  }
+  .pager a { text-decoration: none; display: grid; gap: 0.4rem; }
+  .pager .nx { text-align: right; }
+  .pager .t { font-size: var(--step-1); font-weight: 600; transition: color 200ms; }
+  .pager a:hover .t { color: var(--mint); }
+</style>

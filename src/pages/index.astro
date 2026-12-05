@@ -1,0 +1,110 @@
+---
+import Base from "../layouts/Base.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import VideoPlayer from "../components/VideoPlayer.astro";
+import { getProjects } from "../lib/projects";
+
+const [reel] = await getProjects("reel");
+const work = await getProjects("work");
+const randoms = await getProjects("random");
+---
+<Base>
+  <section class="hero wrap">
+    <p class="eyebrow" data-reveal>Motion Design · Creative Direction · Post</p>
+    <h1 class="display headline">
+      <span class="line" data-reveal style="--i:0">Creative leader.</span>
+      <span class="line" data-reveal style="--i:1"><span class="mark">Motion</span> designer.</span>
+      <span class="line" data-reveal style="--i:2">Opinionated film debater.</span>
+    </h1>
+    <p class="intro" data-reveal style="--i:3">
+      Hey there! I'm Isaac Maltzer and I love leading creative teams to incredible outcomes.
+      With experience on the agency side, in tech, and freelancing, I've gotten my hands dirty in
+      every stage of the pipeline, from early ideation and script development to on-site shoots.
+      I specialize in motion graphics and post-production VFX and editing.
+    </p>
+  </section>
+
+  {reel && (
+    <section class="reel wrap" aria-labelledby="reel-h">
+      <h2 id="reel-h" class="visually-hidden">Showreel</h2>
+      <div data-reveal>
+        <VideoPlayer
+          provider={reel.data.video.provider}
+          id={reel.data.video.id}
+          title={reel.data.title}
+          poster={reel.data.thumbnail}
+          aspect={reel.data.aspect}
+          eager
+        />
+      </div>
+    </section>
+  )}
+
+  <section id="work" class="section wrap" aria-labelledby="work-h">
+    <header class="section-head">
+      <h2 id="work-h" class="display">The Work</h2>
+      <p class="lede">
+        Rebrand launches, Super Bowl spots, Times Square billboards, and helping tech startups
+        reach unicorn status. I've clicked, cut, eased, and dragged my way through quite a bit,
+        and enjoyed every second of it.
+      </p>
+    </header>
+    <div class="grid">
+      {work.map((p, i) => <ProjectCard project={p} index={i} />)}
+    </div>
+  </section>
+
+  {randoms.length > 0 && (
+    <section class="section wrap" aria-labelledby="fun-h">
+      <header class="section-head">
+        <h2 id="fun-h" class="display">The Fun Randoms</h2>
+        <p class="lede">Side quests, experiments, and edit-fest entries.</p>
+      </header>
+      <div class="grid">
+        {randoms.map((p, i) => <ProjectCard project={p} index={i} />)}
+      </div>
+    </section>
+  )}
+</Base>
+
+<style>
+  .hero { padding-block: clamp(3rem, 10vw, 8rem) clamp(2.5rem, 6vw, 5rem); }
+  .headline {
+    font-size: var(--step-4);
+    margin-block: 1.25rem 2rem;
+  }
+  .line { display: block; }
+  /* Echo of the logo: a mint block sitting behind and offset from the word. */
+  /* Dark letters on mint, like the logo. The block is a pseudo-element so it
+     can animate (scaleX wipe) independently of the text. */
+  /* inline-block + matching line-height makes the box hug the caps instead of
+     the font's much taller ascender/descender area. */
+  .mark { display: inline-block; line-height: 0.92; position: relative; z-index: 0; color: var(--ink); padding-inline: 0.06em; }
+  .mark::before {
+    content: "";
+    position: absolute; z-index: -1;
+    left: 0; right: 0; top: -0.02em; bottom: -0.03em;
+    background: var(--mint);
+    transform-origin: left;
+    animation: wipe 900ms var(--ease-out) 500ms both;
+  }
+  @keyframes wipe { from { transform: scaleX(0); } }
+  .intro { max-width: 60ch; color: var(--muted); font-size: var(--step-1); line-height: 1.5; }
+
+  .section { margin-top: clamp(5rem, 12vw, 10rem); }
+  .section-head {
+    display: grid;
+    gap: 1rem 4rem;
+    align-items: end;
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+  }
+  @media (min-width: 900px) { .section-head { grid-template-columns: auto 1fr; } }
+  .section-head h2 { font-size: var(--step-3); }
+  .lede { color: var(--muted); max-width: 52ch; }
+
+  /* Masonry via CSS columns: each video keeps its native aspect ratio
+     (16:9, 4:5, 1:1...) and the columns pack them tightly. */
+  .grid { columns: 1; column-gap: var(--gutter); }
+  @media (min-width: 700px) { .grid { columns: 2; } }
+  @media (min-width: 1100px) { .grid { columns: 3; } }
+</style>
