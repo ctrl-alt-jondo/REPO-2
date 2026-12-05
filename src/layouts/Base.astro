@@ -27,6 +27,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site).href : undefined;
 const path = Astro.url.pathname;
 
+// Split a phrase into one <span> per letter so each letter can react to the
+// mouse on its own (see .play-color / .play-lift below). Spaces stay as
+// plain spaces so words still wrap normally.
+const letters = (text: string) => [...text];
+
 // "Work" stays highlighted on project pages too.
 const nav = [
   { href: "/", label: "Work", active: path === "/" || path.startsWith("/work/") },
@@ -72,7 +77,13 @@ const nav = [
         <div class="top">
           <a href="/" class="id">
             <span class="name display">Isaac Maltzer</span>
-            <span class="role muted">Creative Director &amp; Motion Designer</span>
+            <!-- aria-label gives screen readers the whole phrase; the per-letter
+                 spans are hidden from them so it isn't read letter by letter. -->
+            <span class="role muted" aria-label="Creative Director & Motion Designer">
+              <span class="play-color" aria-hidden="true" data-play-color>{letters("Creative Director").map((c) => c === " " ? " " : <span class="ch">{c}</span>)}</span>
+              <span aria-hidden="true"> &amp; </span>
+              <span class="play-lift" aria-hidden="true">{letters("Motion Designer").map((c) => c === " " ? " " : <span class="ch"><span>{c}</span></span>)}</span>
+            </span>
           </a>
           <button class="pill icon menu-btn" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-btn>
             <span class="visually-hidden">Menu</span>
@@ -139,9 +150,33 @@ const nav = [
         });
       }
 
+      // "Creative Director" colour trail. Each letter gets the next colour in
+      // the palette when the cursor enters it, then fades back on its own.
+      // Colours are picked to stay readable on white (mint itself is too light
+      // for text, so its darker shade stands in).
+      const PALETTE = ["#0fa97c", "#6b4dff", "#ff5a36", "#e23d8f", "#e0a100", "#1d8fe8"];
+      let paletteIndex = 0;
+      function initPlayColor() {
+        document.querySelectorAll<HTMLElement>("[data-play-color]:not([data-ready])").forEach((word) => {
+          word.dataset.ready = "";
+          word.querySelectorAll<HTMLElement>(".ch").forEach((ch) => {
+            ch.addEventListener("pointerenter", () => {
+              ch.classList.add("lit");
+              ch.style.color = PALETTE[paletteIndex++ % PALETTE.length];
+              // Next frame: re-enable the transition and clear the colour, so
+              // it starts fading back immediately after the flash.
+              requestAnimationFrame(() => requestAnimationFrame(() => {
+                ch.classList.remove("lit");
+                ch.style.color = "";
+              }));
+            });
+          });
+        });
+      }
+
       // Run now, and again after each ClientRouter navigation (the page doesn't
       // fully reload between routes).
-      function init() { initReveal(); initMenu(); }
+      function init() { initReveal(); initMenu(); initPlayColor(); }
       init();
       document.addEventListener("astro:page-load", init);
     </script>
@@ -168,6 +203,37 @@ const nav = [
   .id { display: grid; text-decoration: none; line-height: 1.15; }
   .name { font-size: var(--step-2); }
   .role { font-size: var(--step--1); margin-top: 0.35rem; text-wrap: balance; }
+
+  /* ---- Playful letters ----
+     Each letter is its own inline-block box, so it can be coloured or moved
+     without nudging its neighbours. */
+  .ch { display: inline-block; }
+
+  /* "Creative Director": JS paints a letter the moment the cursor touches it
+     (no transition, so it snaps on), then clears it, and this transition
+     fades it back to grey: a quick flash with a slow tail. */
+  .play-color .ch { transition: color 1.2s ease-out; }
+  .play-color .ch.lit { transition: none; }
+
+  /* "Motion Designer": pure CSS. Hovering a letter lifts it; leaving lets it
+     settle back. Two different timings: a quick rise (180ms) and a slower,
+     springy return (700ms, with an overshoot curve) so a swipe across the
+     word ripples like a wave.
+     Why two spans per letter: the outer one stays put and catches the hover,
+     the inner one moves. If the hovered box itself moved, it could slide out
+     from under a still cursor, lose :hover, drop back, get hovered again...
+     and jitter. Separating "hit area" from "visual" is a standard trick. */
+  .play-lift .ch > span {
+    display: inline-block;
+    transition: translate 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .play-lift .ch:hover > span {
+    translate: 0 -0.35em;
+    transition-duration: 180ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .play-lift .ch:hover > span { translate: none; }
+  }
 
   .menu { display: none; padding-top: 1.5rem; }
   .sidebar:has([aria-expanded="true"]) .menu { display: grid; gap: 2rem; }
