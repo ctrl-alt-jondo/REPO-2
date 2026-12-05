@@ -82,7 +82,7 @@ const nav = [
             <span class="role muted" aria-label="Creative Director & Motion Designer">
               <span class="play-color" aria-hidden="true" data-play-color>{letters("Creative Director").map((c) => c === " " ? " " : <span class="ch">{c}</span>)}</span>
               <span aria-hidden="true"> &amp; </span>
-              <span class="play-lift" aria-hidden="true">{letters("Motion Designer").map((c) => c === " " ? " " : <span class="ch"><span>{c}</span></span>)}</span>
+              <span class="play-lift" aria-hidden="true" data-play-lift>{letters("Motion Designer").map((c) => c === " " ? " " : <span class="ch"><span>{c}</span></span>)}</span>
             </span>
           </a>
           <button class="pill icon menu-btn" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-btn>
@@ -176,9 +176,42 @@ const nav = [
         });
       }
 
+      // "Motion Designer" lift. Plain CSS :hover drops a letter the instant
+      // the cursor leaves, so a fast swipe only nudges each one. Instead, each
+      // letter is a tiny state machine with two facts:
+      //   hovering: is the cursor on it right now?
+      //   reached:  has the rise transition finished?
+      // It comes down only when BOTH say so: cursor gone AND top reached.
+      // "transitionend" is the browser telling us a CSS transition completed.
+      function initPlayLift() {
+        document.querySelectorAll<HTMLElement>("[data-play-lift]:not([data-ready])").forEach((word) => {
+          word.dataset.ready = "";
+          word.querySelectorAll<HTMLElement>(".ch").forEach((ch) => {
+            const glyph = ch.firstElementChild as HTMLElement;
+            let hovering = false;
+            let reached = false;
+            const drop = () => { ch.classList.remove("up"); reached = false; };
+
+            ch.addEventListener("pointerenter", () => {
+              hovering = true;
+              if (!ch.classList.contains("up")) ch.classList.add("up");
+            });
+            ch.addEventListener("pointerleave", () => {
+              hovering = false;
+              if (reached) drop();          // already at the top: fall now
+            });                             // otherwise transitionend will do it
+            glyph.addEventListener("transitionend", () => {
+              if (!ch.classList.contains("up")) return; // that was the fall
+              reached = true;
+              if (!hovering) drop();        // cursor left mid-rise: fall now
+            });
+          });
+        });
+      }
+
       // Run now, and again after each ClientRouter navigation (the page doesn't
       // fully reload between routes).
-      function init() { initReveal(); initMenu(); initPlayColor(); }
+      function init() { initReveal(); initMenu(); initPlayColor(); initPlayLift(); }
       init();
       document.addEventListener("astro:page-load", init);
     </script>
@@ -228,9 +261,14 @@ const nav = [
     display: inline-block;
     transition: translate 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .play-lift .ch:hover > span { translate: 0 -0.35em; }
+  /* JS adds .up and decides when to take it off (see initPlayLift), so a
+     letter always reaches the top before it falls. Without JS, plain :hover
+     still works, it just can't guarantee the full rise. */
+  .play-lift .ch.up > span,
+  html:not(.js) .play-lift .ch:hover > span { translate: 0 -0.35em; }
   @media (prefers-reduced-motion: reduce) {
-    .play-lift .ch:hover > span { translate: none; }
+    .play-lift .ch.up > span,
+    html:not(.js) .play-lift .ch:hover > span { translate: none; }
   }
 
   .menu { display: none; padding-top: 1.5rem; }
