@@ -65,11 +65,13 @@ info, private links). The contact email lives only where the form needs it.
   inline script after `</nav>` in `Base.astro`).
   **Liquid glass**: while flowing, the indicator is a lens above the menu text:
   it carries an inert copy of the `<ul>` bent by an SVG displacement filter
-  (`#liquid-glass`). The map is four fixed-width edge strips (BAND 24px, STRENGTH 36), so the
-  bend travels with the edges; text inside the pill is untouched. Edges move
-  with overlapping action (leading edge over the first 68% of the time, trailing
-  edge follows), and bend strength tracks edge speed (Screen-blended humps),
-  0 at rest. Driven per frame by rAF.
+  (`#liquid-glass`). The map is four edge strips: each pushes weakly in from
+  its edge (PUSH 0.35) and curves pixels along the edge (CURVE 0.9 top/bottom,
+  SIDE_CURVE 0.45 sides) so text bows around the rim instead of being crushed.
+  Side bands BAND 24px; top/bottom capped at 30% of height so the middle stays
+  clean. STRENGTH 36. Edges move with overlapping action (leading edge over the
+  first 68%, trailing follows); bend strength tracks edge speed (Screen-blended
+  humps), 0 at rest. Driven per frame by rAF.
 - **Playful sidebar letters**: "Creative Director" letters flash mint/teal/blue/
   indigo/violet/purple and fade back; "Motion Designer" letters dodge the cursor
   (34px radius, max 6px, 700ms overshoot ease).

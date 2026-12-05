@@ -123,9 +123,10 @@ const nav = [
             <svg class="lens-defs" width="0" height="0" aria-hidden="true" focusable="false">
               <filter id="liquid-glass" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
                 <!-- The map is built from four thin edge strips over a 50% grey
-                     base ("don't move"). Left/right strips steer pixels
-                     sideways (red), top/bottom strips steer them up/down
-                     (green). Only the strips' positions change per frame. -->
+                     base ("don't move"). Each strip pushes a little straight
+                     in from its edge and, more strongly, curves pixels along
+                     the edge, so text bends around the rim instead of being
+                     squashed. Only the strips' positions change per frame. -->
                 <feFlood flood-color="rgb(128,128,128)" result="base" />
                 <feImage data-edge="l" preserveAspectRatio="none" result="l" />
                 <feImage data-edge="r" preserveAspectRatio="none" result="r" />
@@ -133,9 +134,8 @@ const nav = [
                 <feImage data-edge="b" preserveAspectRatio="none" result="b" />
                 <feMerge result="xmap"><feMergeNode in="base" /><feMergeNode in="l" /><feMergeNode in="r" /></feMerge>
                 <feMerge result="ymap"><feMergeNode in="base" /><feMergeNode in="t" /><feMergeNode in="b" /></feMerge>
-                <feColorMatrix in="xmap" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rx" />
-                <feColorMatrix in="ymap" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0.5  0 0 0 1 0" result="gy" />
-                <feComposite in="rx" in2="gy" operator="arithmetic" k2="1" k3="1" result="map" />
+                <!-- Add the two maps' offsets together: a + b - 50% grey. -->
+                <feComposite in="xmap" in2="ymap" operator="arithmetic" k2="1" k3="1" k4="-0.5" result="map" />
                 <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" />
               </filter>
             </svg>
@@ -188,29 +188,40 @@ const nav = [
               }
               var ease = bezier(0.65, 0, 0.35, 1);
 
-              // The four edge strips, drawn once as tiny gradient images. Each
-              // fades from full pull at the edge to none at BAND px in, with a
-              // squared falloff, so a letter eases back to normal as the edge
-              // moves away from it. Pixels are pulled from OUTSIDE the edge:
-              // text the edge is crossing gets squeezed and bent along it.
-              var strips;
+              // The four edge strips, drawn once as small gradient images and
+              // stretched to fit each edge. Both effects fade out with a
+              // squared falloff from the edge to BAND px in:
+              //  - PUSH (weak): pixels are pulled from just outside the edge.
+              //  - CURVE (strong): pixels are pulled along the edge toward its
+              //    middle, more toward the ends of the edge. Letters near the
+              //    rim stretch and bow, like text seen through the side of a
+              //    glass, instead of being crushed flat.
+              // Side edges are short (the pill's height), so they get half the curve
+              // of the long top and bottom edges, or letters stretch into spikes.
+              var PUSH = 0.35, CURVE = 0.9, SIDE_CURVE = 0.45, strips;
               function edgeStrips() {
                 if (strips) return strips;
-                var N = 64;
-                function strip(horizontal, sign, edgeAtStart) {
+                var N = 48;
+                function strip(side) {
                   var cv = document.createElement("canvas");
-                  cv.width = horizontal ? N : 1; cv.height = horizontal ? 1 : N;
-                  var g = cv.getContext("2d"), img = g.createImageData(cv.width, cv.height), d = img.data;
-                  for (var k = 0; k < N; k++) {
-                    var u = (k + 0.5) / N, dist = edgeAtStart ? u : 1 - u;
-                    var v = Math.pow(1 - dist, 2), c = Math.round(128 + sign * 127 * v);
-                    d[k * 4] = horizontal ? c : 128; d[k * 4 + 1] = horizontal ? 128 : c;
-                    d[k * 4 + 2] = 128; d[k * 4 + 3] = 255;
+                  cv.width = cv.height = N;
+                  var g = cv.getContext("2d"), img = g.createImageData(N, N), d = img.data;
+                  for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+                    var fx = (x + 0.5) / N, fy = (y + 0.5) / N, across, along, out, rr, gg;
+                    if (side === "l" || side === "r") { across = side === "l" ? fx : 1 - fx; along = fy * 2 - 1; out = side === "l" ? -1 : 1; }
+                    else { across = side === "t" ? fy : 1 - fy; along = fx * 2 - 1; out = side === "t" ? -1 : 1; }
+                    var v = Math.pow(1 - across, 2);
+                    var side2 = side === "l" || side === "r";
+                    var push = out * PUSH * v, curve = -(side2 ? SIDE_CURVE : CURVE) * v * along;
+                    if (side === "l" || side === "r") { rr = push; gg = curve; } else { rr = curve; gg = push; }
+                    var i = (y * N + x) * 4;
+                    d[i] = Math.round(128 + 127 * rr); d[i + 1] = Math.round(128 + 127 * gg);
+                    d[i + 2] = 128; d[i + 3] = 255;
                   }
                   g.putImageData(img, 0, 0);
                   return cv.toDataURL();
                 }
-                return (strips = { l: strip(true, -1, true), r: strip(true, 1, false), t: strip(false, -1, true), b: strip(false, 1, false) });
+                return (strips = { l: strip("l"), r: strip("r"), t: strip("t"), b: strip("b") });
               }
               function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
@@ -281,7 +292,9 @@ const nav = [
                     filt.setAttribute("x", -r.width / 2); filt.setAttribute("y", -r.height / 2);
                     filt.setAttribute("width", r.width * 2); filt.setAttribute("height", r.height * 2);
                     function place(el, x, y, w, h) { el.setAttribute("x", x); el.setAttribute("y", y); el.setAttribute("width", w); el.setAttribute("height", h); }
-                    var bw = Math.min(BAND, r.width / 2), bh = Math.min(BAND, r.height / 2);
+                    // Side bands get the full BAND; top/bottom are capped at 30% of
+                    // the height so they never reach the text in the middle.
+                    var bw = Math.min(BAND, r.width * 0.35), bh = Math.min(BAND, r.height * 0.3);
                     place(fe.l, 0, 0, bw, r.height);
                     place(fe.r, r.width - bw, 0, bw, r.height);
                     place(fe.t, 0, 0, r.width, bh);
