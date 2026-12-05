@@ -1,6 +1,10 @@
 # isaacmaltzer.com
 
 Portfolio site for Isaac Maltzer. Built with [Astro](https://astro.build), deployed to GitHub Pages.
+Live at https://isaacmaltzer.com.
+
+**Docs:** `CLAUDE.md` (design system, workflow and rules; Claude Code reads it
+automatically) · `docs/DESIGN-LOG.md` (every design decision, in order).
 
 ## How it works (the 60-second version)
 
@@ -70,21 +74,25 @@ Then open http://localhost:4321. Edits hot-reload instantly.
 `npm run build:preview` builds a copy of the site into `.preview/` that works from any
 sub-folder (all links made relative). It's used to publish a private, clickable preview link
 for design reviews. In that build, play buttons open the video on Vimeo/YouTube instead of
-embedding it, and page transitions are off. The real site is unaffected.
+embedding it, and page changes are full page loads (the browser's cross-document view
+transitions play the same fades). The real site is unaffected.
 
-## Deploying
+## Deploying (how an update goes live)
 
-Every push to `main` triggers `.github/workflows/deploy.yml`, which builds the site and
+1. Changes are made and previewed on the working branch (`claude/...`).
+2. Open a pull request from GitHub's compare page
+   (`https://github.com/ctrl-alt-jondo/REPO-2/compare/main...<branch>`), then merge it.
+3. Every push to `main` triggers `.github/workflows/deploy.yml`, which builds the site and
 publishes it. Watch it run in the repo's **Actions** tab.
 
-### One-time setup
+### One-time setup (done Dec 2026, kept for reference)
 
 1. **Repo visibility.** GitHub Pages on a *private* repo needs a paid GitHub plan (Pro).
    Either make this repo public (nothing secret lives here) or upgrade.
 2. **GitHub → Settings → Pages → Source:** choose **GitHub Actions**.
 3. **Custom domain:** in the same Pages screen, enter `isaacmaltzer.com`, save, and
    tick **Enforce HTTPS** once the certificate is issued (can take up to ~an hour).
-   `public/CNAME` already contains the domain, so it survives every deploy.
+   (With Actions deploys the domain is stored in this Pages setting; `public/CNAME` is a harmless backup.)
 4. **DNS at WordPress.com** (Upgrades → Domains → isaacmaltzer.com → DNS records):
    - Remove the existing `A` records for `@` that point at WordPress hosting.
    - Add four `A` records for `@`:
@@ -96,9 +104,18 @@ publishes it. Watch it run in the repo's **Actions** tab.
 
 DNS changes usually show up within minutes, but can take up to 48 hours.
 
+## Favicon
+
+`public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`. Browsers cache favicons
+very aggressively, so the `<link>` tags in `src/layouts/Base.astro` carry a version
+(`?v=2`). **Bump the number whenever the icon changes.**
+
 ## Known to-dos
 
 - `clickup-onboarding.md` streams a 115 MB MP4 from WordPress's servers. That link will
   likely break once the WordPress plan ends. Upload it to Vimeo/YouTube and swap the ID.
-- The contact form (`src/pages/contact.astro`) posts to FormSubmit. The first submission
-  sends a one-time confirmation email to the inbox; click it to activate the form.
+- The contact form (`src/pages/contact.astro`) posts to FormSubmit. It's activated and
+  tested. Optional: swap the email in the form for FormSubmit's random alias so the
+  address isn't readable in the page source.
+- Tick **Enforce HTTPS** in Settings → Pages once the `www` certificate is issued.
+- Bump the action versions in `deploy.yml` to clear GitHub's Node 20 deprecation warning.
