@@ -92,7 +92,8 @@ const nav = [
         </div>
 
         <div class="menu" id="site-menu">
-          <nav aria-label="Main">
+          <nav aria-label="Main" class="glass-track" data-glass-track>
+            <span class="glass-indicator" aria-hidden="true" data-glass-indicator></span>
             <ul>
               {nav.map((item) => (
                 <li><a class="pill glass" href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a></li>
@@ -102,8 +103,8 @@ const nav = [
 
           <div class="contact">
             <div class="row">
-              <a class="pill" href="/contact/" aria-current={path.startsWith("/contact") ? "page" : undefined}>Say hello!</a>
-              <a class="pill icon" href="https://www.linkedin.com/in/isaac-maltzer/" target="_blank" rel="me noopener" aria-label="LinkedIn">
+              <a class="pill glass" href="/contact/" aria-current={path.startsWith("/contact") ? "page" : undefined}>Say hello!</a>
+              <a class="pill icon glass" href="https://www.linkedin.com/in/isaac-maltzer/" target="_blank" rel="me noopener" aria-label="LinkedIn">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.94 8.5H3.56V20h3.38V8.5ZM5.25 3a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92ZM20.44 13.4c0-3.1-1.65-4.55-3.86-4.55a3.34 3.34 0 0 0-3.02 1.66V8.5h-3.37V20h3.37v-5.7c0-1.5.29-2.95 2.14-2.95 1.83 0 1.86 1.71 1.86 3.05V20h3.38v-6.6Z"/></svg>
               </a>
             </div>
@@ -117,6 +118,8 @@ const nav = [
     </div>
 
     <script>
+      import { navigate } from "astro:transitions/client";
+
       // Scroll reveal: watch every [data-reveal] element and add .is-in once it
       // scrolls into view. IntersectionObserver is the efficient, built-in
       // alternative to listening to every scroll event.
@@ -253,9 +256,77 @@ const nav = [
         });
       }
 
+      // Nav: the travelling mint. One indicator shape sits behind the current
+      // pill. Clicking another pill slides it over, then navigates.
+      //
+      // The "flow": instead of sliding as a rigid block, the shape stretches.
+      // Keyframe 1 is where it starts, keyframe 2 spans BOTH pills (the
+      // leading edge has arrived, the trailing edge hasn't left), keyframe 3
+      // is the destination. Like a liquid drop pulled from one spot to the
+      // next. The Web Animations API (el.animate) runs keyframes from JS with
+      // the same engine CSS animations use.
+      const FLOW_MS = 560;
+      function boxOf(pill: HTMLElement) {
+        // offsetLeft/Top are measured from the nearest positioned ancestor:
+        // the <nav>, which the indicator is also positioned inside.
+        return { left: pill.offsetLeft, top: pill.offsetTop, width: pill.offsetWidth, height: pill.offsetHeight };
+      }
+      const px = (b: ReturnType<typeof boxOf>) => ({
+        left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`,
+      });
+      function initGlassTrack() {
+        const track = document.querySelector<HTMLElement>("[data-glass-track]");
+        const ind = document.querySelector<HTMLElement>("[data-glass-indicator]");
+        if (!track || !ind || "ready" in track.dataset) return;
+        track.dataset.ready = "";
+        const pills = [...track.querySelectorAll<HTMLAnchorElement>("a.pill")];
+        const current = () => pills.find((p) => p.getAttribute("aria-current") === "page");
+
+        // Park the indicator under the current pill, no animation.
+        const place = () => {
+          const cur = current();
+          if (!cur) { ind.classList.remove("is-placed"); return; }
+          Object.assign(ind.style, px(boxOf(cur)));
+          ind.classList.add("is-placed");
+        };
+        place();
+        new ResizeObserver(place).observe(track); // layout changes at breakpoints
+
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        pills.forEach((pill) => {
+          pill.addEventListener("click", (e) => {
+            const from = current();
+            // Leave new-tab clicks, the current page, and reduced motion alone.
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            if (pill === from || reduce) return;
+            e.preventDefault();
+
+            from?.removeAttribute("aria-current");
+            pill.setAttribute("aria-current", "page");
+            const a = from ? boxOf(from) : null;
+            const b = boxOf(pill);
+            if (a) {
+              const span = {
+                left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
+                width: Math.max(a.left + a.width, b.left + b.width) - Math.min(a.left, b.left),
+                height: Math.max(a.top + a.height, b.top + b.height) - Math.min(a.top, b.top),
+              };
+              ind.animate([px(a), { ...px(span), offset: 0.45 }, px(b)],
+                { duration: FLOW_MS, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
+            }
+            Object.assign(ind.style, px(b)); // where it rests when the animation ends
+            ind.classList.add("is-placed");  // (fades in if nothing was active)
+
+            // Go once the mint has (almost) landed. navigate() uses the
+            // client router if it's on, otherwise a normal page load.
+            setTimeout(() => navigate(pill.href), FLOW_MS - 60);
+          });
+        });
+      }
+
       // Run now, and again after each ClientRouter navigation (the page doesn't
       // fully reload between routes).
-      function init() { initReveal(); initMenu(); initPlayColor(); initPlayLift(); initGlass(); }
+      function init() { initReveal(); initMenu(); initPlayColor(); initPlayLift(); initGlass(); initGlassTrack(); }
       init();
       document.addEventListener("astro:page-load", init);
     </script>
