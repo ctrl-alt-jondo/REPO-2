@@ -5,7 +5,8 @@
 // LAYOUT: on desktop, a fixed sidebar (name, nav, contact) sits beside the
 // scrolling content. CSS grid does the split: two columns, the first a set
 // width, the second "whatever's left" (1fr). On phones the sidebar collapses
-// into a top bar with a menu button.
+// into a top bar: the name stays pinned, and the menu row fades away as
+// you scroll down and comes back as you return to the top.
 import { ClientRouter } from "astro:transitions";
 import { Font } from "astro:assets";
 import "../styles/global.css";
@@ -91,10 +92,6 @@ const nav = [
               <span class="play-lift" aria-hidden="true" data-play-lift>{letters("Motion Designer").map((c) => c === " " ? " " : <span class="ch"><span>{c}</span></span>)}</span>
             </span>
           </a>
-          <button class="pill icon menu-btn" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-btn>
-            <span class="visually-hidden">Menu</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 16h14" /></svg>
-          </button>
         </div>
 
         <div class="menu" id="site-menu">
@@ -152,19 +149,27 @@ const nav = [
         document.querySelectorAll("[data-reveal]:not(.is-in)").forEach((el) => io.observe(el));
       }
 
-      // Phone menu: the button flips aria-expanded, and CSS shows/hides the
-      // menu from that attribute. Using the accessibility attribute as the
-      // styling hook means screen readers and visuals can never disagree.
-      function initMenu() {
-        const btn = document.querySelector<HTMLButtonElement>("[data-menu-btn]");
-        // Guard against wiring it up twice (init runs on load AND on
-        // astro:page-load). Check the attribute exists: its value is "",
-        // and an empty string counts as false in JavaScript.
-        if (!btn || "ready" in btn.dataset) return;
-        btn.dataset.ready = "";
-        btn.addEventListener("click", () => {
-          btn.setAttribute("aria-expanded", String(btn.getAttribute("aria-expanded") !== "true"));
-        });
+      // Phone menu row: fade + shrink it away as the page scrolls.
+      // The scroll position becomes a progress value p (0 at the very top,
+      // 1 after SCROLL_OUT pixels), handed to CSS as --p. CSS turns p into
+      // opacity and scale, so the row is scrubbed by your finger like a
+      // timeline: scroll halfway back and it's half visible.
+      // (Desktop CSS ignores --p, so this is harmless there.)
+      const SCROLL_OUT = 90; // px of scrolling to fully hide the row
+      function initScrollMenu() {
+        const bar = document.querySelector<HTMLElement>("[data-sidebar]");
+        if (!bar || "scrollReady" in bar.dataset) return;
+        bar.dataset.scrollReady = "";
+        let frame = 0;
+        const update = () => {
+          frame = 0;
+          const p = Math.min(1, Math.max(0, scrollY / SCROLL_OUT));
+          bar.style.setProperty("--p", p.toFixed(3));
+          // Fully hidden: stop the invisible links catching taps.
+          bar.classList.toggle("menu-gone", p > 0.95);
+        };
+        addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
+        update();
       }
 
       // "Creative Director" colour trail. Each letter gets the next colour in
@@ -346,7 +351,7 @@ const nav = [
 
       // Run now, and again after each ClientRouter navigation (the page doesn't
       // fully reload between routes).
-      function init() { initReveal(); initMenu(); initPlayColor(); initPlayLift(); initGlass(); initGlassTrack(); }
+      function init() { initReveal(); initScrollMenu(); initPlayColor(); initPlayLift(); initGlass(); initGlassTrack(); }
       init();
       document.addEventListener("astro:page-load", init);
     </script>
@@ -361,13 +366,25 @@ const nav = [
     border-radius: var(--pill);
   }
 
-  /* ---- Phone first: sidebar is a top bar ---- */
+  /* ---- Phone first: sidebar is a top bar ----
+     Only the name block holds the top of the screen (sticky). The menu row
+     hangs just below it, positioned absolutely, so it takes no space in the
+     layout: fading or shrinking it can't make the page jump. <main> leaves
+     room for it at the top instead (--menu-room). */
   .sidebar {
+    --menu-room: 3.75rem;            /* 2.5rem pill + breathing room */
     position: sticky; top: 0; z-index: 10;
-    background: color-mix(in srgb, var(--bg) 90%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    padding: 1.25rem var(--gutter);
+    background: var(--bg);           /* solid white behind the name */
+    padding: 1.25rem var(--gutter) 0.75rem;
+  }
+  /* Below the solid part, white fades to clear. It starts as tall as the
+     menu row and shrinks along with it, ending as a short soft edge. */
+  .sidebar::after {
+    content: "";
+    position: absolute; left: 0; right: 0; top: 100%; z-index: -1;
+    height: calc(var(--menu-room) * (1 - var(--p, 0)) + 1.5rem);
+    background: linear-gradient(var(--bg) 0%, rgb(255 255 255 / 0.85) 40%, rgb(255 255 255 / 0));
+    pointer-events: none;
   }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .id { display: grid; text-decoration: none; line-height: 1.15; }
@@ -395,8 +412,18 @@ const nav = [
     transition: translate 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  .menu { display: none; padding-top: 1.5rem; }
-  .sidebar:has([aria-expanded="true"]) .menu { display: grid; gap: 2rem; }
+  .menu {
+    position: absolute; left: 0; right: 0; top: 100%;
+    padding: 0.25rem var(--gutter) 0;
+    /* p = 0 at the top of the page, 1 once scrolled past SCROLL_OUT. */
+    opacity: calc(1 - var(--p, 0));
+    transform: translateY(calc(var(--p, 0) * -0.6rem)) scale(calc(1 - var(--p, 0) * 0.15));
+    transform-origin: var(--gutter) 0;   /* shrink toward the top-left */
+  }
+  .sidebar.menu-gone .menu { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    .menu { transform: none; }          /* fade only, no movement */
+  }
 
   nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .row { display: flex; gap: 0.5rem; }
@@ -406,7 +433,7 @@ const nav = [
   .contact { display: none; }
   .phone-footer { padding: 0 var(--gutter) var(--gutter); }
 
-  main { padding: 0 var(--gutter) var(--gutter); }
+  main { padding: var(--menu-room, 3.75rem) var(--gutter) var(--gutter); }
 
   /* ---- Desktop: fixed sidebar + content column ---- */
   @media (min-width: 1024px) {
@@ -418,16 +445,16 @@ const nav = [
       height: 100dvh;
       display: flex; flex-direction: column;
       padding: 2.5rem 2rem;
-      background: var(--bg);
-      backdrop-filter: none;
     }
+    .sidebar::after { display: none; }
     .name { font-size: 2.6rem; }
-    .menu-btn { display: none; }
     .contact { display: block; }
     .phone-only, .phone-footer { display: none; }
-    .menu, .sidebar:has([aria-expanded="true"]) .menu {
+    .menu, .sidebar.menu-gone .menu {
+      position: static;
       display: flex; flex-direction: column; justify-content: space-between;
-      flex: 1; padding-top: 4rem;
+      flex: 1; padding: 4rem 0 0;
+      opacity: 1; transform: none; visibility: visible;
     }
     nav ul { flex-direction: column; align-items: flex-start; }
     main { padding: 2.5rem 2.5rem 2.5rem 0; }
