@@ -9,21 +9,29 @@ export default defineConfig({
 
   integrations: [sitemap()],
 
+  build: {
+    // Folder for bundled CSS/JS/images/fonts. The private preview host
+    // reserves names starting with "_", so preview builds use "assets".
+    assets: process.env.PUBLIC_PREVIEW ? "assets" : "_astro",
+  },
+
   // Astro downloads these from Google at build time and serves them from
   // your own domain: faster, and no third-party request on every page view.
   fonts: [
     {
-      provider: fontProviders.google(),
-      name: "Anton",
+      // Display: a tight, modern grotesk for your name and headings.
+      provider: fontProviders.fontshare(),
+      name: "Clash Grotesk",
       cssVariable: "--font-display",
-      weights: [400],
-      fallbacks: ["Impact", "Arial Narrow", "sans-serif"],
+      weights: [500],
+      fallbacks: ["Helvetica Neue", "Arial", "sans-serif"],
     },
     {
-      provider: fontProviders.google(),
-      name: "Inter",
+      // Body: a clean geometric sans for everything else.
+      provider: fontProviders.fontshare(),
+      name: "Satoshi",
       cssVariable: "--font-body",
-      weights: [400, 500, 600],
+      weights: [400, 500],
       fallbacks: ["system-ui", "sans-serif"],
     },
   ],

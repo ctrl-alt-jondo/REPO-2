@@ -8,6 +8,6 @@ video:
 aspect: "16/9"
 thumbnail: ../../assets/thumbs/yt-AirnL1NxOAw.jpg
 section: work
-order: 20
+order: 30
 ---
 ClickUp's Super Bowl full hero spot. Led the VFX team who worked on the UI design and screen comping as well as set extension / cleanup compositing.

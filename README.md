@@ -13,11 +13,12 @@ free to host, and can't be "hacked" the way a WordPress install can.
 src/
 ├── content/projects/   ← ONE MARKDOWN FILE PER PROJECT. This is where you'll work most.
 ├── assets/thumbs/      ← Poster images (Astro auto-resizes them and converts them to WebP)
-├── components/         ← Reusable pieces: Logo, ProjectCard, VideoPlayer
-├── layouts/Base.astro  ← Shared <head>, header, footer, scroll-reveal script
+├── components/         ← Reusable pieces: ProjectCard, VideoPlayer
+├── layouts/Base.astro  ← Shared <head>, sidebar, scroll-reveal + menu scripts
 ├── pages/              ← Each file = a URL
 │   ├── index.astro         → /
 │   ├── about.astro         → /about/
+│   ├── contact.astro       → /contact/ (form)
 │   ├── 404.astro           → shown for unknown URLs
 │   └── work/[slug].astro   → /work/<project-file-name>/ (one page per project)
 ├── styles/global.css   ← Design tokens (colors, type scale, easing) + base styles
@@ -41,7 +42,7 @@ video:
   id: "123456789"        # Vimeo/YouTube ID, or a full .mp4 URL for `file`
 aspect: "16/9"           # 16/9, 4/5, 1/1, 9/16...
 thumbnail: ../../assets/thumbs/my-poster.jpg
-section: work            # reel | work | random
+section: work            # reel | work
 order: 15                # lower = earlier; gaps of 10 let you slot things in
 ---
 A paragraph or three about the project. Plain Markdown: **bold**, links, lists all work.
@@ -63,6 +64,13 @@ npm run dev
 ```
 
 Then open http://localhost:4321. Edits hot-reload instantly.
+
+## Private preview
+
+`npm run build:preview` builds a copy of the site into `.preview/` that works from any
+sub-folder (all links made relative). It's used to publish a private, clickable preview link
+for design reviews. In that build, play buttons open the video on Vimeo/YouTube instead of
+embedding it, and page transitions are off. The real site is unaffected.
 
 ## Deploying
 
@@ -92,6 +100,5 @@ DNS changes usually show up within minutes, but can take up to 48 hours.
 
 - `clickup-onboarding.md` streams a 115 MB MP4 from WordPress's servers. That link will
   likely break once the WordPress plan ends. Upload it to Vimeo/YouTube and swap the ID.
-- The old site had a contact form. This one uses email links instead (a static site has
-  no server to receive form posts). If you want a form back, Formspree or Basin plug in
-  with no backend code.
+- The contact form (`src/pages/contact.astro`) posts to FormSubmit. The first submission
+  sends a one-time confirmation email to the inbox; click it to activate the form.

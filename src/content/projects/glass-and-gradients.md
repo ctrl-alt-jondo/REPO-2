@@ -8,6 +8,6 @@ video:
 aspect: "16/9"
 thumbnail: ../../assets/thumbs/vimeo-881238065.jpg
 section: work
-order: 40
+order: 70
 ---
 This video was a free range exploration into new styles and textures. Solo project.

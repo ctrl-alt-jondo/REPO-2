@@ -25,86 +25,93 @@ const { title, client, roles, video, thumbnail, aspect } = project.data;
 const { Content } = await render(project);
 ---
 <Base title={title} description={`${client}: ${title}`} image={thumbnail.src}>
-  <article class="wrap">
-    <a class="back" href="/#work">← All work</a>
-
-    <div class="stage">
-      <VideoPlayer
-        provider={video.provider}
-        id={video.id}
-        title={title}
-        poster={thumbnail}
-        aspect={aspect}
-        transitionName={`media-${project.id}`}
-        eager
-      />
+  <article>
+    <!-- Close: back to the homepage grid. A real link (not a button with
+         JS), so it works without JavaScript, can be opened in a new tab,
+         and the router can animate it like any other navigation. -->
+    <div class="close-row">
+      <a class="pill icon glass glass-mint" href="/" aria-label="Close and return to all work" data-close>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+      </a>
     </div>
+
+    <VideoPlayer
+      provider={video.provider}
+      id={video.id}
+      title={title}
+      poster={thumbnail}
+      aspect={aspect}
+      transitionName={`media-${project.id}`}
+      eager
+    />
 
     <div class="info">
       <header>
-        <p class="eyebrow client">{client}</p>
-        <h1 class="display title">{title}</h1>
+        <p class="muted">{client}</p>
+        <h1 class="display">{title}</h1>
       </header>
       <div class="body">
         <Content />
         {roles.length > 0 && (
           <dl class="roles">
-            <dt class="eyebrow">Role</dt>
-            <dd>{roles.join(" · ")}</dd>
+            <dt class="muted">Role</dt>
+            <dd>{roles.join(", ")}</dd>
           </dl>
         )}
       </div>
     </div>
 
     <nav class="pager" aria-label="More work">
-      <a href={`/work/${prev.id}/`} rel="prev">
-        <span class="eyebrow">Previous</span>
-        <span class="t">{prev.data.title}</span>
-      </a>
-      <a href={`/work/${next.id}/`} rel="next" class="nx">
-        <span class="eyebrow">Next</span>
-        <span class="t">{next.data.title}</span>
-      </a>
+      <a class="pill" href={`/work/${prev.id}/`} rel="prev">← {prev.data.title}</a>
+      <a class="pill" href={`/work/${next.id}/`} rel="next">{next.data.title} →</a>
     </nav>
   </article>
 </Base>
 
-<style>
-  .back {
-    display: inline-block;
-    margin-block: 1.5rem 1.5rem;
-    color: var(--muted);
-    text-decoration: none;
-    font-size: var(--step--1);
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+<script>
+  // Escape also closes, the way it would close a lightbox. It "clicks" the
+  // real link so the client router handles it like a normal click.
+  // (Guarded so it's only wired up once across page navigations.)
+  if (!("closeKey" in document.documentElement.dataset)) {
+    document.documentElement.dataset.closeKey = "";
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      document.querySelector<HTMLAnchorElement>("[data-close]")?.click();
+    });
   }
-  .back:hover { color: var(--mint); }
+</script>
+
+<style>
+  /* Phones: its own row above the video, pushed to the right. */
+  .close-row { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
+
+  /* Desktop: pinned to the top-right corner (position: fixed stays put while
+     the page scrolls, so the way out is always in reach), level with the
+     sidebar's top edge. The article gets extra right padding so the X sits
+     in its own gutter instead of covering the video's corner, where the
+     player's own buttons live. */
+  @media (min-width: 1024px) {
+    .close-row { position: fixed; z-index: 20; top: 2.5rem; right: 2rem; margin: 0; }
+    article { padding-right: 3.5rem; }
+  }
 
   .info {
     display: grid;
-    gap: 1.5rem 4rem;
-    margin-top: clamp(2rem, 5vw, 3.5rem);
+    gap: 1rem 3rem;
+    margin-top: 2rem;
+    max-width: 1100px;
   }
-  @media (min-width: 900px) { .info { grid-template-columns: 1fr 1fr; } }
-  .client { color: var(--mint); }
-  .title { font-size: var(--step-3); margin-top: 0.5rem; }
-  .body { font-size: var(--step-1); line-height: 1.55; color: #d8d7d2; }
+  @media (min-width: 900px) { .info { grid-template-columns: 2fr 3fr; } }
+  h1 { font-size: var(--step-2); margin-top: 0.4rem; }
+  .body { font-size: var(--step-1); line-height: 1.6; }
   .body :global(p + p) { margin-top: 1em; }
-  .roles { margin-top: 2rem; }
-  .roles dd { margin-top: 0.4rem; font-size: var(--step-0); }
+  .roles { margin-top: 1.75rem; font-size: var(--step-0); }
+  .roles dd { margin-top: 0.4rem; }
 
   .pager {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--gutter);
-    margin-top: clamp(4rem, 10vw, 7rem);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem;
+    margin-top: clamp(3rem, 8vw, 5rem);
+    padding-top: 1.5rem;
     border-top: 1px solid var(--line);
-    padding-top: 2rem;
   }
-  .pager a { text-decoration: none; display: grid; gap: 0.4rem; }
-  .pager .nx { text-align: right; }
-  .pager .t { font-size: var(--step-1); font-weight: 600; transition: color 200ms; }
-  .pager a:hover .t { color: var(--mint); }
 </style>

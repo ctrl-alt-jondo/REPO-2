@@ -2,37 +2,42 @@
    Design tokens
    Think of these like a design system's styles panel: change a value here and
    it updates everywhere. Components only reference tokens, never raw hex.
+
+   The system is deliberately small: two typefaces (Clash Grotesk for
+   display, Satoshi for text), a handful of colours, two radii. Restraint is the style; the work supplies the colour.
    ========================================================================== */
 :root {
   /* Color */
-  --ink: #0b0b0c;          /* page background */
-  --ink-2: #151517;        /* raised surfaces (cards, placeholders) */
-  --line: #2a2a2e;         /* hairlines, borders */
-  --paper: #f3f2ee;        /* primary text */
-  --muted: #9a9a9f;        /* secondary text */
-  --mint: #42ffc4;         /* brand accent, sampled from the IM logo */
-  --mint-ink: #04241a;     /* text placed ON mint */
+  --bg: #ffffff;           /* page */
+  --surface: #f2f2f0;      /* pills, image placeholders */
+  --text: #111111;         /* primary text */
+  --muted: #6e6e6b;        /* secondary text (passes WCAG AA on white) */
+  --line: #e7e7e4;         /* hairlines */
+  --mint: #42ffc4;         /* brand accent, from the IM logo. A FILL colour:
+                              too light for text on white, so text sits on it
+                              (dark on mint) rather than being mint. */
+  --mint-ink: #04241a;     /* text placed on mint */
 
   /* Type scale: clamp(min, preferred, max) makes sizes fluid between
      phone and desktop without breakpoints. */
-  --step--1: clamp(0.8rem, 0.78rem + 0.1vw, 0.875rem);
-  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
-  --step-1: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
-  --step-2: clamp(1.75rem, 1.5rem + 1.25vw, 2.5rem);
-  --step-3: clamp(2.5rem, 1.9rem + 3vw, 4.5rem);
-  --step-4: clamp(2.5rem, 1.6rem + 6.6vw, 8.5rem);
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+  --step-2: clamp(1.75rem, 1.4rem + 1.5vw, 2.75rem);
+  --step-3: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
 
-  /* Space & layout */
-  --gutter: clamp(1rem, 0.5rem + 2.5vw, 3rem);
-  --max: 1440px;
-  --radius: 4px;
+  /* Space & shape */
+  --gutter: clamp(1.25rem, 0.8rem + 1.5vw, 2rem);
+  --gap: clamp(0.75rem, 0.5rem + 0.8vw, 1.5rem);
+  --sidebar: 300px;
+  --radius: 24px;          /* image tiles */
+  --pill: 999px;           /* buttons, nav */
 
   /* Motion: shared easing curves, the same idea as your graph editor presets */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);      /* expo out */
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur: 600ms;
+  --dur: 700ms;
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /* ==========================================================================
@@ -47,15 +52,13 @@ html {
 }
 
 body {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-body);
   font-size: var(--step-0);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
 }
 
 img, video, iframe { display: block; max-width: 100%; }
@@ -66,34 +69,240 @@ button { font: inherit; color: inherit; }
 ::selection { background: var(--mint); color: var(--mint-ink); }
 
 :focus-visible {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--text);
   outline-offset: 3px;
 }
 
 /* ==========================================================================
-   Utilities
+   Shared pieces
    ========================================================================== */
-.wrap {
-  width: 100%;
-  max-width: var(--max);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
+
+/* Pill button: nav items, "Say hello!", icon buttons. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--step--1);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 200ms, color 200ms;
+}
+.pill:hover { background: #e6e6e3; }
+.pill[aria-current="page"] { background: var(--mint); color: var(--mint-ink); }
+.pill.icon { width: 2.5rem; padding: 0; }
+.pill svg { width: 1.05rem; height: 1.05rem; }
+
+/* Frosted-glass pill. No real glass here: the 3D look is a stack of cheap
+   layers, the same trick as a bevel built from layer styles:
+     1. fill (::after): a diagonal gradient, bright top-left fading to clear.
+        It lives on its own layer so it can FADE (gradients themselves can't
+        be animated, but a layer's opacity can).
+     2. bevel: an inset white line on the top edge (light catching the lip)
+        and an inset dark line on the bottom edge (the underside)
+     3. lift: a hairline ring plus two soft drop shadows (one tight, one wide)
+     4. sheen (::before): a radial glow that follows the cursor on hover;
+        JS feeds the cursor position in as --glass-x / --glass-y
+   backdrop-filter blurs whatever scrolls behind it (visible on phones,
+   where the menu floats over the work). */
+.pill.glass {
+  --glass-fill:
+    linear-gradient(155deg, rgb(255 255 255 / 0.95) 4%, rgb(255 255 255 / 0.45) 58%, rgb(198 200 207 / 0.22)),
+    rgb(244 244 242 / 0.7);
+  --glass-edge:
+    inset 0 1px 1px #fff,
+    inset 0 -1px 1px rgb(89 77 63 / 0.16),
+    0 0 0 1px rgb(66 59 48 / 0.08),
+    0 1px 3px rgb(64 59 48 / 0.12),
+    0 8px 16px -8px rgb(64 59 48 / 0.18);
+  position: relative;
+  isolation: isolate;               /* keeps both pseudo-layers inside */
+  background: transparent;
+  box-shadow: var(--glass-edge);
+  transition:
+    translate 170ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    scale 170ms ease-out,
+    box-shadow 250ms ease-out 180ms,
+    color 250ms ease-out;
+}
+.pill.glass::after {
+  content: "";
+  position: absolute; inset: 0; z-index: -2;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  backdrop-filter: blur(12px) saturate(1.5);
+  /* Fading back IN waits 180ms, so the travelling mint has left first. */
+  transition: opacity 250ms ease-out 180ms;
+}
+.pill.glass::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse at var(--glass-x, 50%) var(--glass-y, 50%),
+    rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.38) 40%, transparent 75%);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.pill.glass:hover {
+  background: transparent;
+  translate: 0 -1px;
+  box-shadow:
+    inset 0 1px 1px #fff,
+    inset 0 -1px 1px rgb(89 77 63 / 0.2),
+    0 0 0 1px rgb(66 59 48 / 0.08),
+    0 3px 7px rgb(64 59 48 / 0.16),
+    0 12px 20px -10px rgb(64 59 48 / 0.22);
+  transition-delay: 0s;
+}
+.pill.glass:hover::before { opacity: 1; }
+.pill.glass:active {
+  translate: 0 1px;
+  scale: 0.97;
+  box-shadow:
+    inset 0 2px 4px rgb(77 75 90 / 0.2),
+    inset 0 -1px 1px rgb(255 255 255 / 0.7),
+    0 0 0 1px rgb(66 59 48 / 0.08),
+    0 1px 1px rgb(64 59 48 / 0.12),
+    0 0 0 transparent;
 }
 
+/* Mint glass: same layers, tinted. Mint pools in the lower right and washes
+   to white toward the top left, where the light hits. Used by the current
+   page's pill, and by the travelling indicator in the nav. */
+.pill.glass[aria-current="page"],
+.pill.glass.glass-mint,
+.glass-indicator,
+.glass-word {
+  --glass-fill:
+    radial-gradient(120% 140% at 0% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+    linear-gradient(155deg, #ffffff 0%, #dcfff2 40%, rgb(66 255 196 / 0.75) 100%);
+  --glass-edge:
+    inset 0 1px 1px #fff,
+    inset 0 -1px 1px rgb(10 110 80 / 0.22),
+    0 0 0 1px rgb(10 110 80 / 0.12),
+    0 1px 3px rgb(10 80 60 / 0.14),
+    0 8px 16px -8px rgb(10 110 80 / 0.28);
+}
+.pill.glass[aria-current="page"],
+.pill.glass.glass-mint { color: var(--mint-ink); }
+
+/* ---- The nav's travelling mint ----
+   Two jobs, two pieces:
+   - AT REST, the current item paints its own mint glass (its ::after layer
+     and shadows). Pure CSS, so it's there in the very first frame of every
+     page: no waiting on JavaScript, nothing to flicker.
+   - IN MOTION, JS adds .is-flowing to the track: the items' own mint hides
+     and one shared shape (.glass-indicator) takes over, stretching from the
+     old item to the new one. When it lands, .is-flowing comes off and the
+     new item's own mint takes over in exactly the same spot.
+   Same look, same box, swapped on the same frame: the handoff is invisible.
+   (Animators know this as a hookup: swap the asset on a frame where the
+   two versions match perfectly.) */
+.glass-track { position: relative; }
+.glass-track .pill.glass {
+  z-index: 1;
+  color: var(--muted);
+  box-shadow: none;
+  transition: color 250ms ease-out;
+}
+/* Plain-text items get no glass layers at all; the current item keeps its
+   fill (::after) AND the cursor sheen (::before). */
+.glass-track .pill.glass:not([aria-current="page"])::after,
+.glass-track .pill.glass:not([aria-current="page"])::before { display: none; }
+.glass-track .pill.glass:hover,
+.glass-track .pill.glass:active { color: var(--text); translate: none; scale: none; }
+.glass-track .pill.glass:not([aria-current="page"]):hover { box-shadow: none; }
+.glass-track .pill.glass[aria-current="page"],
+.glass-track .pill.glass[aria-current="page"]:hover {
+  color: var(--mint-ink);
+  box-shadow: var(--glass-edge);
+}
+.glass-track .pill.glass[aria-current="page"]::after { transition: none; }
+
+/* While flowing, NO item draws its own mint, including the one under the
+   cursor. (The :hover variants matter: "current + hovered" is a more
+   specific selector than "flowing", so without them the clicked item's
+   mint edge would win and draw a ring while the shape is still travelling.) */
+.glass-track.is-flowing .pill.glass,
+.glass-track.is-flowing .pill.glass[aria-current="page"],
+.glass-track.is-flowing .pill.glass[aria-current="page"]:hover { box-shadow: none; }
+.glass-track.is-flowing .pill.glass::after,
+.glass-track.is-flowing .pill.glass::before,
+.glass-track.is-flowing .pill.glass[aria-current="page"]::after,
+.glass-track.is-flowing .pill.glass[aria-current="page"]::before { display: none; }
+
+.glass-indicator {
+  position: absolute; z-index: 0;
+  top: 0; left: 0; width: 0; height: 0;  /* JS sets the real box */
+  border-radius: var(--pill);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-edge);
+  pointer-events: none;
+  visibility: hidden;
+}
+.glass-track.is-flowing .glass-indicator { visibility: visible; }
+
+/* Mint glass behind words inside running text (About headline).
+   Sizing a bubble inside a line of text takes two tricks:
+   - line-height: 1 inside the bubble makes it hug the letters (an inline
+     background otherwise spans the font's full built-in line space, which
+     is taller than the letters and made stacked bubbles collide).
+   - negative block margins cancel out the padding, so as far as the line
+     is concerned the bubble takes up less room than the text: it can never
+     push lines apart or shift the headline's alignment.
+   nowrap keeps each phrase in one bubble. All units are em, so it scales
+   with whatever size the text is. */
+.glass-word {
+  position: relative;
+  isolation: isolate;               /* keeps the sheen behind the letters */
+  display: inline-block;
+  white-space: nowrap;
+  line-height: 1;
+  padding: 0.05em 0.28em 0.09em;
+  margin: -0.14em 0.04em;
+  border-radius: var(--pill);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-edge);
+  color: var(--mint-ink);
+}
+/* Same cursor-following sheen as the glass pills (initGlass feeds it
+   --glass-x / --glass-y). No lift: these are words, not buttons. */
+.glass-word::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse at var(--glass-x, 50%) var(--glass-y, 50%),
+    rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.38) 40%, transparent 75%);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.glass-word:hover::before { opacity: 1; }
+
+/* Users who ask for less transparency or more contrast get solid pills. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .pill.glass::after { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
+  .pill.glass[aria-current="page"]::after, .pill.glass.glass-mint::after, .glass-indicator, .glass-word { background: var(--mint); }
+}
+
+.muted { color: var(--muted); }
+
+/* Display type: Clash Grotesk, medium weight, pulled tight. */
 .display {
   font-family: var(--font-display);
-  font-weight: 400;
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-}
-
-.eyebrow {
-  font-size: var(--step--1);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
 }
 
 .visually-hidden {
@@ -108,9 +317,9 @@ button { font: inherit; color: inherit; }
    Without JS, or if the user prefers reduced motion, everything just shows. */
 .js [data-reveal] {
   opacity: 0;
-  translate: 0 24px;
+  translate: 0 16px;
   transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out);
-  transition-delay: calc(var(--i, 0) * 60ms);
+  transition-delay: calc(var(--i, 0) * 80ms);
 }
 .js [data-reveal].is-in { opacity: 1; translate: 0 0; }
 

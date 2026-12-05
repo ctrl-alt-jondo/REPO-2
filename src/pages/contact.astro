@@ -1,0 +1,120 @@
+---
+// Contact form.
+//
+// WHY A SERVICE: this site is static files with no server, so nothing here
+// can receive a form post. FormSubmit (formsubmit.co) receives it and emails
+// it to you. No account: the FIRST submission triggers a one-time
+// confirmation email; click the link in it and the form is live.
+// To switch services later (Formspree, Basin, Web3Forms...), change ENDPOINT
+// and AJAX_ENDPOINT and keep the field names.
+import Base from "../layouts/Base.astro";
+
+const EMAIL = "imaltzer@gmail.com";
+const ENDPOINT = `https://formsubmit.co/${EMAIL}`;           // plain form post (no-JS fallback)
+const AJAX_ENDPOINT = `https://formsubmit.co/ajax/${EMAIL}`; // used by the script below
+const thanksUrl = new URL("/contact/?sent=1", Astro.site).href;
+---
+<Base title="Contact" description="Get in touch with Isaac Maltzer.">
+  <section class="contact">
+    <h1 class="display" data-reveal>Say hello.</h1>
+    <p class="lede muted" data-reveal style="--i:1">
+      Questions? Concerns? Movie recommendations? Talk to me! You can also email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or find me on <a href="https://www.linkedin.com/in/isaac-maltzer/" target="_blank" rel="me noopener">LinkedIn</a>.
+    </p>
+
+    <form class="form" action={ENDPOINT} method="POST" data-contact-form data-ajax={AJAX_ENDPOINT} data-reveal style="--i:2">
+      <!-- FormSubmit settings, sent as hidden fields -->
+      <input type="hidden" name="_subject" value="New message from isaacmaltzer.com" />
+      <input type="hidden" name="_template" value="table" />
+      <input type="hidden" name="_next" value={thanksUrl} />
+      <!-- Honeypot: invisible to people, bots fill it in, and FormSubmit drops those. -->
+      <input class="visually-hidden" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+      <label>
+        <span>Name</span>
+        <input type="text" name="name" autocomplete="name" required />
+      </label>
+      <label>
+        <span>Email</span>
+        <input type="email" name="email" autocomplete="email" required />
+      </label>
+      <label>
+        <span>Message</span>
+        <textarea name="message" rows="6" required></textarea>
+      </label>
+
+      <div class="actions">
+        <button class="pill send" type="submit">Send message</button>
+        <p class="status muted" role="status" aria-live="polite" data-status></p>
+      </div>
+    </form>
+  </section>
+</Base>
+
+<script>
+  // Progressive enhancement: without JS the form posts normally and FormSubmit
+  // redirects back here. With JS we send it in the background and show the
+  // result inline, so the visitor never leaves the page.
+  function initContact() {
+    const form = document.querySelector<HTMLFormElement>("[data-contact-form]");
+    if (!form || "ready" in form.dataset) return;
+    form.dataset.ready = "";
+    const status = form.querySelector<HTMLElement>("[data-status]")!;
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+
+    if (new URLSearchParams(location.search).has("sent")) {
+      status.textContent = "Thanks! Your message is on its way.";
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      button.disabled = true;
+      status.textContent = "Sending…";
+      try {
+        const res = await fetch(form.dataset.ajax!, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: new FormData(form),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        form.reset();
+        status.textContent = "Thanks! Your message is on its way.";
+      } catch {
+        status.textContent = "That didn't go through. Please email me directly instead.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+  initContact();
+  document.addEventListener("astro:page-load", initContact);
+</script>
+
+<style>
+  .contact { max-width: 40rem; padding-top: clamp(0.5rem, 3vw, 2rem); }
+  h1 { font-size: var(--step-3); }
+  .lede { margin-top: 1rem; font-size: var(--step-1); line-height: 1.55; }
+  .lede a { color: var(--text); text-underline-offset: 3px; }
+
+  .form { display: grid; gap: 1.1rem; margin-top: 2.5rem; }
+  label { display: grid; gap: 0.4rem; font-size: var(--step--1); font-weight: 500; }
+  input, textarea {
+    font: inherit;
+    font-size: var(--step-0);
+    font-weight: 400;
+    color: var(--text);
+    padding: 0.8rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--surface);
+    transition: border-color 200ms, background 200ms;
+  }
+  textarea { resize: vertical; min-height: 9rem; }
+  input:focus, textarea:focus { outline: none; border-color: var(--text); background: var(--bg); }
+
+  .actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.4rem; }
+  /* The one mint button on the site: the primary action. */
+  .send { background: var(--mint); color: var(--mint-ink); padding-inline: 1.4rem; }
+  .send:hover { background: #2ff0b3; }
+  .send:disabled { opacity: 0.6; cursor: progress; }
+  .status { font-size: var(--step--1); }
+</style>

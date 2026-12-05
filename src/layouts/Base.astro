@@ -1,9 +1,14 @@
 ---
-// Every page is wrapped in this layout: <head>, header, footer, and global
+// Every page is wrapped in this layout: <head>, the sidebar, and global
 // scripts live here once instead of being copy-pasted into each page.
+//
+// LAYOUT: on desktop, a fixed sidebar (name, nav, contact) sits beside the
+// scrolling content. CSS grid does the split: two columns, the first a set
+// width, the second "whatever's left" (1fr). On phones the sidebar collapses
+// into a top bar: the name stays pinned, and the menu row fades away as
+// you scroll down and comes back as you return to the top.
 import { ClientRouter } from "astro:transitions";
 import { Font } from "astro:assets";
-import Logo from "../components/Logo.astro";
 import "../styles/global.css";
 
 interface Props {
@@ -14,18 +19,30 @@ interface Props {
 
 const {
   title,
-  description = "Isaac Maltzer: creative leader, motion designer, and opinionated film debater.",
+  description = "Isaac Maltzer: creative director and motion designer.",
   image,
 } = Astro.props;
 
-const fullTitle = title ? `${title} | Isaac Maltzer` : "Isaac Maltzer | Motion Design & Creative Direction";
+const fullTitle = title ? `${title} | Isaac Maltzer` : "Isaac Maltzer | Creative Director & Motion Designer";
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site).href : undefined;
 const path = Astro.url.pathname;
+
+// Split a phrase into one <span> per letter so each letter can react to the
+// mouse on its own (see .play-color / .play-lift below). Spaces stay as
+// plain spaces so words still wrap normally.
+const letters = (text: string) => [...text];
+
+// "Work" stays highlighted on project pages too.
+const linkedin = "https://www.linkedin.com/in/isaac-maltzer/";
+const linkedinIcon = "M6.94 8.5H3.56V20h3.38V8.5ZM5.25 3a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92ZM20.44 13.4c0-3.1-1.65-4.55-3.86-4.55a3.34 3.34 0 0 0-3.02 1.66V8.5h-3.37V20h3.37v-5.7c0-1.5.29-2.95 2.14-2.95 1.83 0 1.86 1.71 1.86 3.05V20h3.38v-6.6Z";
+
 const nav = [
-  { href: "/#work", label: "Work" },
-  { href: "/about/", label: "About" },
-  { href: "/about/#contact", label: "Contact" },
+  { href: "/", label: "Work", active: path === "/" || path.startsWith("/work/") },
+  { href: "/about/", label: "About", active: path.startsWith("/about") },
+  // Phones only: joins the menu row so the travelling pill covers all three.
+  // (Desktop keeps "Say hello!" at the bottom of the sidebar instead.)
+  { href: "/contact/", label: "Say hello!", active: path.startsWith("/contact"), phoneOnly: true },
 ];
 ---
 <!doctype html>
@@ -38,7 +55,7 @@ const nav = [
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta name="theme-color" content="#0b0b0c" />
+    <meta name="theme-color" content="#ffffff" />
 
     <!-- Open Graph: controls the preview card when the link is shared -->
     <meta property="og:type" content="website" />
@@ -55,51 +72,65 @@ const nav = [
          when something will un-hide it. -->
     <script is:inline>document.documentElement.classList.add("js");</script>
 
-    <!-- Client-side page transitions (cross-fades + shared-element morphs) -->
-    <ClientRouter />
+    <!-- Client-side page transitions. Left out of the private preview build,
+         whose sandbox blocks the browser-history API the router needs. -->
+    {!import.meta.env.PUBLIC_PREVIEW && <ClientRouter />}
   </head>
   <body>
     <a class="skip visually-hidden" href="#main">Skip to content</a>
 
-    <header class="site-header wrap">
-      <a href="/" class="home" aria-label="Isaac Maltzer, home">
-        <Logo size={40} />
-        <span class="name">Isaac Maltzer</span>
-      </a>
-      <nav aria-label="Main">
-        <ul>
-          {nav.map((item) => (
-            <li>
-              <a href={item.href} aria-current={path === item.href ? "page" : undefined}>
-                {item.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </header>
-
-    <main id="main">
-      <slot />
-    </main>
-
-    <footer class="site-footer">
-      <div class="wrap">
-        <p class="display cta">
-          Let's make<br />something <span class="hl">move.</span>
-        </p>
-        <div class="row">
-          <a class="mail" href="mailto:imaltzer@gmail.com">imaltzer@gmail.com</a>
-          <ul class="social">
-            <li><a href="https://www.linkedin.com/in/isaac-maltzer/" rel="me noopener" target="_blank">LinkedIn</a></li>
-            <li><a href="https://vimeo.com/isaacmaltzer" rel="me noopener" target="_blank">Vimeo</a></li>
-          </ul>
-          <p class="copy">© {new Date().getFullYear()} Isaac Maltzer</p>
+    <div class="shell">
+      <aside class="sidebar" data-sidebar transition:name="sidebar" transition:animate="none">
+        <div class="top">
+          <a href="/" class="id">
+            <span class="name display">Isaac Maltzer</span>
+            <!-- aria-label gives screen readers the whole phrase; the per-letter
+                 spans are hidden from them so it isn't read letter by letter. -->
+            <span class="role muted" aria-label="Creative Director & Motion Designer">
+              <span class="play-color" aria-hidden="true" data-play-color>{letters("Creative Director").map((c) => c === " " ? " " : <span class="ch">{c}</span>)}</span>
+              <span aria-hidden="true"> &amp; </span>
+              <span class="play-lift" aria-hidden="true" data-play-lift>{letters("Motion Designer").map((c) => c === " " ? " " : <span class="ch"><span>{c}</span></span>)}</span>
+            </span>
+          </a>
         </div>
-      </div>
-    </footer>
+
+        <div class="menu" id="site-menu">
+          <nav aria-label="Main" class="glass-track" data-glass-track>
+            <span class="glass-indicator" aria-hidden="true" data-glass-indicator></span>
+            <ul>
+              {nav.map((item) => (
+                <li class:list={{ "phone-only": item.phoneOnly }}><a class="pill glass" href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a></li>
+              ))}
+            </ul>
+          </nav>
+
+          <div class="contact">
+            <div class="row">
+              <a class="pill glass" href="/contact/" aria-current={path.startsWith("/contact") ? "page" : undefined}>Say hello!</a>
+              <a class="pill icon glass" href={linkedin} target="_blank" rel="me noopener" aria-label="LinkedIn">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedinIcon}/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main id="main">
+        <slot />
+      </main>
+
+      <!-- Phones only: LinkedIn sits at the very bottom left of every page.
+           (On desktop it lives in the sidebar.) -->
+      <footer class="phone-footer">
+        <a class="pill icon glass" href={linkedin} target="_blank" rel="me noopener" aria-label="LinkedIn">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedinIcon}/></svg>
+        </a>
+      </footer>
+    </div>
 
     <script>
+      import { navigate } from "astro:transitions/client";
+
       // Scroll reveal: watch every [data-reveal] element and add .is-in once it
       // scrolls into view. IntersectionObserver is the efficient, built-in
       // alternative to listening to every scroll event.
@@ -113,13 +144,216 @@ const nav = [
               }
             }
           },
-          { rootMargin: "0px 0px -8% 0px" },
+          { rootMargin: "0px 0px -6% 0px" },
         );
         document.querySelectorAll("[data-reveal]:not(.is-in)").forEach((el) => io.observe(el));
       }
-      // With ClientRouter, the page doesn't fully reload between routes, so we
-      // re-run setup on Astro's page-load event instead of just once.
-      document.addEventListener("astro:page-load", initReveal);
+
+      // Phone menu row: fade + shrink it away as the page scrolls.
+      // The scroll position becomes a progress value p (0 at the very top,
+      // 1 after SCROLL_OUT pixels), handed to CSS as --p. CSS turns p into
+      // opacity and scale, so the row is scrubbed by your finger like a
+      // timeline: scroll halfway back and it's half visible.
+      // (Desktop CSS ignores --p, so this is harmless there.)
+      const SCROLL_OUT = 90; // px of scrolling to fully hide the row
+      function initScrollMenu() {
+        const bar = document.querySelector<HTMLElement>("[data-sidebar]");
+        if (!bar || "scrollReady" in bar.dataset) return;
+        bar.dataset.scrollReady = "";
+        let frame = 0;
+        const update = () => {
+          frame = 0;
+          const p = Math.min(1, Math.max(0, scrollY / SCROLL_OUT));
+          bar.style.setProperty("--p", p.toFixed(3));
+          // Fully hidden: stop the invisible links catching taps.
+          bar.classList.toggle("menu-gone", p > 0.95);
+        };
+        addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
+        update();
+      }
+
+      // "Creative Director" colour trail. Each letter gets the next colour in
+      // the palette when the cursor enters it, then fades back on its own.
+      // Colours are picked to stay readable on white (mint itself is too light
+      // for text, so its darker shade stands in).
+      // Mint, then a cool walk through teal, blues and purples (analogous
+      // colours: neighbours on the colour wheel, so they read as one family).
+      const PALETTE = ["#0fa97c", "#0e98a8", "#1d7fe0", "#3d5afe", "#6b4dff", "#9446e0"];
+      let paletteIndex = 0;
+      function initPlayColor() {
+        document.querySelectorAll<HTMLElement>("[data-play-color]:not([data-ready])").forEach((word) => {
+          word.dataset.ready = "";
+          word.querySelectorAll<HTMLElement>(".ch").forEach((ch) => {
+            ch.addEventListener("pointerenter", () => {
+              ch.classList.add("lit");
+              ch.style.color = PALETTE[paletteIndex++ % PALETTE.length];
+              // Next frame: re-enable the transition and clear the colour, so
+              // it starts fading back immediately after the flash.
+              requestAnimationFrame(() => requestAnimationFrame(() => {
+                ch.classList.remove("lit");
+                ch.style.color = "";
+              }));
+            });
+          });
+        });
+      }
+
+      // "Motion Designer" dodge. Letters slide away from the cursor when it
+      // comes within a small radius, then drift home when it leaves.
+      //
+      // The math, per letter, on each mouse move:
+      //   1. Vector from cursor to the letter's centre: (dx, dy), length d.
+      //   2. Outside RADIUS: no push. Inside: strength falls off smoothly
+      //      from full (cursor on the letter) to zero (at the edge).
+      //   3. Push = unit direction (dx/d, dy/d) x MAX x strength.
+      // JS only sets the TARGET offset; the CSS transition animates toward
+      // it, so the motion keeps the same 700ms ease as before.
+      const RADIUS = 34; // px: how close the cursor must get
+      const MAX = 6;     // px: the furthest a letter will move
+      function initPlayLift() {
+        const word = document.querySelector<HTMLElement>("[data-play-lift]");
+        if (!word || "ready" in word.dataset) return;
+        word.dataset.ready = "";
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        // The outer .ch never moves, so its box is the letter's resting spot.
+        const letters = [...word.querySelectorAll<HTMLElement>(".ch")].map((ch) => ({
+          rest: ch, glyph: ch.firstElementChild as HTMLElement, moved: false,
+        }));
+
+        let frame = 0, mx = 0, my = 0;
+        const update = () => {
+          frame = 0;
+          const area = word.getBoundingClientRect();
+          // Cheap early exit: cursor nowhere near the word.
+          const near = mx > area.left - RADIUS && mx < area.right + RADIUS &&
+                       my > area.top - RADIUS && my < area.bottom + RADIUS;
+          for (const l of letters) {
+            let x = 0, y = 0;
+            if (near) {
+              const r = l.rest.getBoundingClientRect();
+              const dx = r.left + r.width / 2 - mx;
+              const dy = r.top + r.height / 2 - my;
+              const d = Math.hypot(dx, dy);
+              if (d < RADIUS) {
+                const strength = 1 - (d / RADIUS) ** 2; // smooth falloff
+                // Dead centre has no direction, so default to straight up.
+                const ux = d ? dx / d : 0, uy = d ? dy / d : -1;
+                x = ux * MAX * strength;
+                y = uy * MAX * strength;
+              }
+            }
+            if (x || y || l.moved) {
+              l.glyph.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+              l.moved = !!(x || y);
+            }
+          }
+        };
+        // pointermove can fire faster than the screen refreshes; batching
+        // into requestAnimationFrame means at most one update per frame.
+        document.addEventListener("pointermove", (e) => {
+          mx = e.clientX; my = e.clientY;
+          if (!frame) frame = requestAnimationFrame(update);
+        }, { passive: true });
+        // Cursor left the window: send everything home.
+        document.documentElement.addEventListener("pointerleave", () => {
+          mx = my = -1e4;
+          if (!frame) frame = requestAnimationFrame(update);
+        });
+      }
+
+      // Glass sheen: tell each glass pill where the cursor is (as a % of its
+      // own box) so the ::before highlight can sit under the pointer.
+      function initGlass() {
+        document.querySelectorAll<HTMLElement>(".glass:not([data-ready]), .glass-word:not([data-ready])").forEach((el) => {
+          el.dataset.ready = "";
+          el.addEventListener("pointermove", (e) => {
+            const r = el.getBoundingClientRect();
+            el.style.setProperty("--glass-x", `${((e.clientX - r.left) / r.width) * 100}%`);
+            el.style.setProperty("--glass-y", `${((e.clientY - r.top) / r.height) * 100}%`);
+          });
+        });
+      }
+
+      // Nav: the travelling mint. One indicator shape sits behind the current
+      // pill. Clicking another pill slides it over, then navigates.
+      //
+      // The "flow": instead of sliding as a rigid block, the shape stretches.
+      // Keyframe 1 is where it starts, keyframe 2 spans BOTH pills (the
+      // leading edge has arrived, the trailing edge hasn't left), keyframe 3
+      // is the destination. Like a liquid drop pulled from one spot to the
+      // next. The Web Animations API (el.animate) runs keyframes from JS with
+      // the same engine CSS animations use.
+      const FLOW_MS = 520;
+      function boxOf(pill: HTMLElement) {
+        // offsetLeft/Top are measured from the nearest positioned ancestor:
+        // the <nav>, which the indicator is also positioned inside.
+        return { left: pill.offsetLeft, top: pill.offsetTop, width: pill.offsetWidth, height: pill.offsetHeight };
+      }
+      const px = (b: ReturnType<typeof boxOf>) => ({
+        left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`,
+      });
+      function initGlassTrack() {
+        const track = document.querySelector<HTMLElement>("[data-glass-track]");
+        const ind = document.querySelector<HTMLElement>("[data-glass-indicator]");
+        if (!track || !ind || "ready" in track.dataset) return;
+        track.dataset.ready = "";
+        const pills = [...track.querySelectorAll<HTMLAnchorElement>("a.pill")];
+        // offsetParent is null for anything hidden with display: none, e.g. the
+        // phone-only "Say hello!" item on desktop. A hidden item can't be
+        // the start of the flow (it has no position on screen).
+        const current = () => pills.find((p) => p.getAttribute("aria-current") === "page" && p.offsetParent);
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        pills.forEach((pill) => {
+          pill.addEventListener("click", async (e) => {
+            const from = current();
+            // Leave new-tab clicks, the current page, and reduced motion alone.
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            if (pill === from || reduce || track.classList.contains("is-flowing")) return;
+            e.preventDefault();
+
+            const b = boxOf(pill);
+            const keyframes: Keyframe[] = [];
+            if (from) {
+              const a = boxOf(from);
+              const span = {
+                left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
+                width: Math.max(a.left + a.width, b.left + b.width) - Math.min(a.left, b.left),
+                height: Math.max(a.top + a.height, b.top + b.height) - Math.min(a.top, b.top),
+              };
+              keyframes.push(px(a), { ...px(span), offset: 0.45 }, px(b));
+            } else {
+              // Nothing selected yet (e.g. on Contact): fade in on the target.
+              keyframes.push({ ...px(b), opacity: 0 }, { ...px(b), opacity: 1 });
+            }
+
+            // Hand off to the travelling shape on this frame...
+            Object.assign(ind.style, px(b));
+            track.classList.add("is-flowing");
+            from?.removeAttribute("aria-current");
+            pill.setAttribute("aria-current", "page");
+            await ind.animate(keyframes, {
+              duration: from ? FLOW_MS : 250,
+              easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+            }).finished;
+            // ...and back to the pill's own mint once it has fully landed.
+            track.classList.remove("is-flowing");
+
+            // Only now change page, so the outgoing frame already shows the
+            // pill at rest in its final spot: identical to the new page's
+            // first frame. navigate() uses the client router if it's on,
+            // otherwise a normal page load.
+            navigate(pill.href);
+          });
+        });
+      }
+
+      // Run now, and again after each ClientRouter navigation (the page doesn't
+      // fully reload between routes).
+      function init() { initReveal(); initScrollMenu(); initPlayColor(); initPlayLift(); initGlass(); initGlassTrack(); }
+      init();
+      document.addEventListener("astro:page-load", init);
     </script>
   </body>
 </html>
@@ -128,73 +362,116 @@ const nav = [
   .skip:focus {
     position: fixed; top: 1rem; left: 1rem; z-index: 100;
     width: auto; height: auto; clip-path: none;
-    background: var(--mint); color: var(--mint-ink); padding: 0.5rem 1rem;
+    background: var(--text); color: var(--bg); padding: 0.5rem 1rem;
+    border-radius: var(--pill);
   }
 
-  .site-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-block: 1.25rem;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    /* frosted bar so content scrolling underneath stays legible */
-    background: color-mix(in srgb, var(--ink) 82%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+  /* ---- Phone first: sidebar is a top bar ----
+     Only the name block holds the top of the screen (sticky). The menu row
+     hangs just below it, positioned absolutely, so it takes no space in the
+     layout: fading or shrinking it can't make the page jump. <main> leaves
+     room for it at the top instead (--menu-room). */
+  .sidebar {
+    --menu-room: 3.75rem;            /* 2.5rem pill + breathing room */
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg);           /* solid white behind the name */
+    padding: 1.25rem var(--gutter) 0.75rem;
   }
-  .home {
-    display: flex; align-items: center; gap: 0.75rem;
-    text-decoration: none;
+  /* Below the solid part, white fades to clear. It starts as tall as the
+     menu row and shrinks along with it, settling at a long, soft 4.5rem tail.
+     The many stops trace an ease-out curve instead of a straight line: a
+     two-stop gradient fades at a constant rate, which the eye reads as a
+     visible edge where it starts and stops. Easing the opacity hides both
+     ends (the same idea as easing keyframes instead of linear ones). */
+  .sidebar::after {
+    content: "";
+    position: absolute; left: 0; right: 0; top: 100%; z-index: -1;
+    height: calc(var(--menu-room) * (1 - var(--p, 0)) + 4.5rem);
+    background: linear-gradient(
+      rgb(255 255 255 / 1) 0%,
+      rgb(255 255 255 / 0.96) 10%,
+      rgb(255 255 255 / 0.88) 20%,
+      rgb(255 255 255 / 0.77) 30%,
+      rgb(255 255 255 / 0.64) 40%,
+      rgb(255 255 255 / 0.5) 50%,
+      rgb(255 255 255 / 0.36) 60%,
+      rgb(255 255 255 / 0.23) 70%,
+      rgb(255 255 255 / 0.12) 80%,
+      rgb(255 255 255 / 0.04) 90%,
+      rgb(255 255 255 / 0) 100%);
+    pointer-events: none;
   }
-  .name {
-    font-weight: 600;
-    letter-spacing: 0.02em;
-  }
-  nav ul {
-    display: flex; gap: clamp(1rem, 3vw, 2rem);
-    list-style: none; padding: 0;
-  }
-  nav a {
-    text-decoration: none;
-    font-size: var(--step--1);
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-    transition: color 200ms;
-  }
-  nav a:hover, nav a[aria-current="page"] { color: var(--paper); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .id { display: grid; text-decoration: none; line-height: 1.15; }
+  .name { font-size: var(--step-2); }
+  .role { font-size: var(--step--1); margin-top: 0.35rem; text-wrap: balance; }
 
-  @media (max-width: 520px) {
-    .name { display: none; }
+  /* ---- Playful letters ----
+     Each letter is its own inline-block box, so it can be coloured or moved
+     without nudging its neighbours. */
+  .ch { display: inline-block; }
+
+  /* "Creative Director": JS paints a letter the moment the cursor touches it
+     (no transition, so it snaps on), then clears it, and this transition
+     fades it back to grey: a quick flash with a slow tail. */
+  .play-color .ch { transition: color 1.2s ease-out; }
+  .play-color .ch.lit { transition: none; }
+
+  /* "Motion Designer": letters dodge the cursor (JS in initPlayLift sets
+     each letter's target offset). This transition does the actual motion:
+     700ms with a soft overshoot, the same feel in both directions.
+     Two spans per letter: the outer one stays put and marks the letter's
+     resting position for the maths; the inner one is what moves. */
+  .play-lift .ch > span {
+    display: inline-block;
+    transition: translate 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  main { flex: 1; }
+  .menu {
+    position: absolute; left: 0; right: 0; top: 100%;
+    padding: 0.25rem var(--gutter) 0;
+    /* p = 0 at the top of the page, 1 once scrolled past SCROLL_OUT. */
+    opacity: calc(1 - var(--p, 0));
+    transform: translateY(calc(var(--p, 0) * -0.6rem)) scale(calc(1 - var(--p, 0) * 0.15));
+    transform-origin: var(--gutter) 0;   /* shrink toward the top-left */
+  }
+  .sidebar.menu-gone .menu { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    .menu { transform: none; }          /* fade only, no movement */
+  }
 
-  .site-footer {
-    border-top: 1px solid var(--line);
-    margin-top: clamp(4rem, 10vw, 9rem);
-    padding-block: clamp(3rem, 8vw, 6rem) 2rem;
+  nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .row { display: flex; gap: 0.5rem; }
+
+  /* Phones: "Say hello!" is in the menu row and LinkedIn is in the footer,
+     so the sidebar's contact block isn't needed. */
+  .contact { display: none; }
+  .phone-footer { padding: 0 var(--gutter) var(--gutter); }
+
+  main { padding: var(--menu-room, 3.75rem) var(--gutter) var(--gutter); }
+
+  /* ---- Desktop: fixed sidebar + content column ---- */
+  @media (min-width: 1024px) {
+    .shell {
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    }
+    .sidebar {
+      height: 100dvh;
+      display: flex; flex-direction: column;
+      padding: 2.5rem 2rem;
+    }
+    .sidebar::after { display: none; }
+    .name { font-size: 2.6rem; }
+    .contact { display: block; }
+    .phone-only, .phone-footer { display: none; }
+    .menu, .sidebar.menu-gone .menu {
+      position: static;
+      display: flex; flex-direction: column; justify-content: space-between;
+      flex: 1; padding: 4rem 0 0;
+      opacity: 1; transform: none; visibility: visible;
+    }
+    nav ul { flex-direction: column; align-items: flex-start; }
+    main { padding: 2.5rem 2.5rem 2.5rem 0; }
   }
-  .cta { font-size: var(--step-4); margin-bottom: clamp(2rem, 5vw, 4rem); }
-  .hl { color: var(--mint); }
-  .row {
-    display: flex; flex-wrap: wrap; align-items: baseline;
-    gap: 1rem 2.5rem;
-  }
-  .mail {
-    font-size: var(--step-1);
-    font-weight: 500;
-    text-decoration-color: var(--mint);
-    text-underline-offset: 6px;
-    text-decoration-thickness: 2px;
-  }
-  .mail:hover { color: var(--mint); }
-  .social { display: flex; gap: 1.5rem; list-style: none; padding: 0; }
-  .social a { color: var(--muted); text-decoration: none; }
-  .social a:hover { color: var(--paper); }
-  .copy { margin-left: auto; color: var(--muted); font-size: var(--step--1); }
 </style>

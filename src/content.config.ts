@@ -22,8 +22,8 @@ const projects = defineCollection({
       aspect: z.string().default("16/9"),
       // image() makes Astro resize + convert this to modern formats at build.
       thumbnail: image(),
-      // reel = the showreel at the top, work = main grid, random = "Fun Randoms".
-      section: z.enum(["reel", "work", "random"]).default("work"),
+      // reel = the showreel at the top, work = the main grid.
+      section: z.enum(["reel", "work"]).default("work"),
       // Lower numbers show first. Gaps of 10 let you slot new work in between.
       order: z.number().default(999),
       // Set to true to hide a project without deleting the file.
