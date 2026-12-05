@@ -57,12 +57,14 @@ const { title, client, thumbnail } = project.data;
     .card:hover .media :global(img), .card:focus-visible .media :global(img) { scale: 1.03; }
     .card:hover .caption, .card:focus-visible .caption { opacity: 1; translate: 0 0; }
   }
-  /* Touch screens have no hover, so the caption sits under the image. */
+  /* Touch screens have no hover, so the caption pill sits under the image,
+     always visible. It keeps its white background so it reads on the gradient. */
   @media (hover: none) {
     .caption {
-      position: static; max-width: none;
-      padding: 0.6rem 0.25rem 0;
-      background: none;
+      position: static;
+      display: inline-block;
+      margin-top: 0.5rem;
+      border-radius: 14px;   /* softer than a full pill when it wraps to 2 lines */
       opacity: 1; translate: none;
     }
   }
