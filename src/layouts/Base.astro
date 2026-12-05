@@ -246,7 +246,7 @@ const nav = [
       // Glass sheen: tell each glass pill where the cursor is (as a % of its
       // own box) so the ::before highlight can sit under the pointer.
       function initGlass() {
-        document.querySelectorAll<HTMLElement>(".glass:not([data-ready])").forEach((el) => {
+        document.querySelectorAll<HTMLElement>(".glass:not([data-ready]), .glass-word:not([data-ready])").forEach((el) => {
           el.dataset.ready = "";
           el.addEventListener("pointermove", (e) => {
             const r = el.getBoundingClientRect();

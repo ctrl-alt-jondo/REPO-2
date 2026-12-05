@@ -215,8 +215,10 @@ button { font: inherit; color: inherit; }
   box-shadow: none;
   transition: color 250ms ease-out;
 }
+/* Plain-text items get no glass layers at all; the current item keeps its
+   fill (::after) AND the cursor sheen (::before). */
 .glass-track .pill.glass:not([aria-current="page"])::after,
-.glass-track .pill.glass::before { display: none; }
+.glass-track .pill.glass:not([aria-current="page"])::before { display: none; }
 .glass-track .pill.glass:hover,
 .glass-track .pill.glass:active { color: var(--text); translate: none; scale: none; }
 .glass-track .pill.glass:not([aria-current="page"]):hover { box-shadow: none; }
@@ -235,7 +237,9 @@ button { font: inherit; color: inherit; }
 .glass-track.is-flowing .pill.glass[aria-current="page"],
 .glass-track.is-flowing .pill.glass[aria-current="page"]:hover { box-shadow: none; }
 .glass-track.is-flowing .pill.glass::after,
-.glass-track.is-flowing .pill.glass[aria-current="page"]::after { display: none; }
+.glass-track.is-flowing .pill.glass::before,
+.glass-track.is-flowing .pill.glass[aria-current="page"]::after,
+.glass-track.is-flowing .pill.glass[aria-current="page"]::before { display: none; }
 
 .glass-indicator {
   position: absolute; z-index: 0;
@@ -259,6 +263,8 @@ button { font: inherit; color: inherit; }
    nowrap keeps each phrase in one bubble. All units are em, so it scales
    with whatever size the text is. */
 .glass-word {
+  position: relative;
+  isolation: isolate;               /* keeps the sheen behind the letters */
   display: inline-block;
   white-space: nowrap;
   line-height: 1;
@@ -269,6 +275,19 @@ button { font: inherit; color: inherit; }
   box-shadow: var(--glass-edge);
   color: var(--mint-ink);
 }
+/* Same cursor-following sheen as the glass pills (initGlass feeds it
+   --glass-x / --glass-y). No lift: these are words, not buttons. */
+.glass-word::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse at var(--glass-x, 50%) var(--glass-y, 50%),
+    rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.38) 40%, transparent 75%);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.glass-word:hover::before { opacity: 1; }
 
 /* Users who ask for less transparency or more contrast get solid pills. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
