@@ -8,6 +8,6 @@ video:
 aspect: "16/9"
 thumbnail: ../../assets/thumbs/yt-4r2CXkwvrxQ.jpg
 section: work
-order: 30
+order: 60
 ---
 ClickUp advertising spot. Owned the GFX design, animation, and compositing for the full spot.

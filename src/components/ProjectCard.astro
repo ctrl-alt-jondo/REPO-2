@@ -7,10 +7,10 @@ interface Props {
   index?: number;
 }
 const { project, index = 0 } = Astro.props;
-const { title, client, roles, thumbnail, aspect } = project.data;
+const { title, client, roles, thumbnail } = project.data;
 ---
 <a class="card" href={`/work/${project.id}/`} data-reveal style={`--i: ${index % 3}`}>
-  <div class="media" style={`--ar: ${aspect}`}>
+  <div class="media">
     <Image
       src={thumbnail}
       alt=""
@@ -30,12 +30,13 @@ const { title, client, roles, thumbnail, aspect } = project.data;
   .card {
     display: block;
     text-decoration: none;
-    break-inside: avoid;          /* keep a card in one masonry column */
-    margin-bottom: var(--gutter);
   }
   .media {
     position: relative;
-    aspect-ratio: var(--ar);
+    /* Every card uses the same frame so rows line up. Tall videos (like the
+       4:5 Power Digital spot) are center-cropped here; their project page
+       still plays them at their real shape. */
+    aspect-ratio: 16 / 9;
     overflow: hidden;
     border-radius: var(--radius);
     background: var(--ink-2);

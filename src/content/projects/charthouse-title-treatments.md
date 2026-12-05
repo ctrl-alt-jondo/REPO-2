@@ -8,6 +8,6 @@ video:
 aspect: "16/9"
 thumbnail: ../../assets/thumbs/vimeo-843063946.jpg
 section: work
-order: 70
+order: 40
 ---
 Design / animation explorations for Charthouse Films title cards. Owned design and animation for all options in the feature film titles package.

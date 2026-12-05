@@ -8,6 +8,6 @@ video:
 aspect: "16/9"
 thumbnail: ../../assets/thumbs/clickup-onboarding.jpg
 section: work
-order: 80
+order: 130
 ---
 ClickUp New User Onboarding video. Wrote and directed video as well as managed GFX team on all motion graphics and compositing.

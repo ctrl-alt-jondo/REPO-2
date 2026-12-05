@@ -78,7 +78,9 @@ const work = await getProjects("work");
   @keyframes wipe { from { transform: scaleX(0); } }
   .intro { max-width: 60ch; color: var(--muted); font-size: var(--step-1); line-height: 1.5; }
 
-  .section { margin-top: clamp(5rem, 12vw, 10rem); }
+  /* scroll-margin-top: when the Work link jumps here, stop below the
+     sticky header instead of tucking the heading under it. */
+  .section { margin-top: clamp(5rem, 12vw, 10rem); scroll-margin-top: 6rem; }
   .section-head {
     display: grid;
     gap: 1rem 4rem;
@@ -89,9 +91,13 @@ const work = await getProjects("work");
   .section-head h2 { font-size: var(--step-3); }
   .lede { color: var(--muted); max-width: 52ch; }
 
-  /* Masonry via CSS columns: each video keeps its native aspect ratio
-     (16:9, 4:5, 1:1...) and the columns pack them tightly. */
-  .grid { columns: 1; column-gap: var(--gutter); }
-  @media (min-width: 700px) { .grid { columns: 2; } }
-  @media (min-width: 1100px) { .grid { columns: 3; } }
+  /* Row-based grid: cards read left to right, then down, in `order`.
+     minmax(0, 1fr) keeps long titles from stretching a column. */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 3.5rem) var(--gutter);
+  }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 </style>

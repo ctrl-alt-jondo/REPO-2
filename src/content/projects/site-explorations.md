@@ -8,5 +8,5 @@ video:
 aspect: "16/9"
 thumbnail: ../../assets/thumbs/vimeo-844053750.jpg
 section: work
-order: 180
+order: 110
 ---
