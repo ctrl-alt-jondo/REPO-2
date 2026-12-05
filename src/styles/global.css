@@ -180,7 +180,8 @@ button { font: inherit; color: inherit; }
    to white toward the top left, where the light hits. Used by the current
    page's pill, and by the travelling indicator in the nav. */
 .pill.glass[aria-current="page"],
-.glass-indicator {
+.glass-indicator,
+.glass-word {
   --glass-fill:
     radial-gradient(120% 140% at 0% 0%, rgb(255 255 255 / 0.9), transparent 60%),
     linear-gradient(155deg, #ffffff 0%, #dcfff2 40%, rgb(66 255 196 / 0.75) 100%);
@@ -245,10 +246,32 @@ button { font: inherit; color: inherit; }
 }
 .glass-track.is-flowing .glass-indicator { visibility: visible; }
 
+/* Mint glass behind words inside running text (About headline).
+   Sizing a bubble inside a line of text takes two tricks:
+   - line-height: 1 inside the bubble makes it hug the letters (an inline
+     background otherwise spans the font's full built-in line space, which
+     is taller than the letters and made stacked bubbles collide).
+   - negative block margins cancel out the padding, so as far as the line
+     is concerned the bubble takes up less room than the text: it can never
+     push lines apart or shift the headline's alignment.
+   nowrap keeps each phrase in one bubble. All units are em, so it scales
+   with whatever size the text is. */
+.glass-word {
+  display: inline-block;
+  white-space: nowrap;
+  line-height: 1;
+  padding: 0.05em 0.28em 0.09em;
+  margin: -0.14em 0.04em;
+  border-radius: var(--pill);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-edge);
+  color: var(--mint-ink);
+}
+
 /* Users who ask for less transparency or more contrast get solid pills. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .pill.glass::after { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
-  .pill.glass[aria-current="page"]::after, .glass-indicator { background: var(--mint); }
+  .pill.glass[aria-current="page"]::after, .glass-indicator, .glass-word { background: var(--mint); }
 }
 
 .muted { color: var(--muted); }

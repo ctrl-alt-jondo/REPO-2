@@ -4,7 +4,7 @@ import Base from "../layouts/Base.astro";
 <Base title="About" description="About Isaac Maltzer, and how to get in touch.">
   <article class="about">
     <h1 class="display" data-reveal>
-      I'm Isaac. A creative director, motion designer, and opinionated film debater.
+      I'm Isaac. A <span class="glass-word">creative director</span>, <span class="glass-word">motion designer</span>, and opinionated film debater.
     </h1>
 
     <div class="copy" data-reveal style="--i:1">
@@ -34,7 +34,9 @@ import Base from "../layouts/Base.astro";
 
 <style>
   .about { max-width: 48rem; padding-top: clamp(0.5rem, 3vw, 2rem); }
-  h1 { font-size: var(--step-3); }
+  /* A little more line spacing than other display text (1.05), so the
+     mint bubbles on stacked lines don't touch. */
+  h1 { font-size: var(--step-3); line-height: 1.22; }
 
   /* Desktop: line the top of the headline's capitals up with the top of
      "Isaac Maltzer" in the sidebar. Both boxes already start at the same
@@ -42,10 +44,12 @@ import Base from "../layouts/Base.astro";
      capitals, and that space grows with font size: about 0.17em in Clash
      Grotesk. The sidebar name is 2.6rem, so its gap is 0.17 x 2.6rem; the
      headline's is 0.17 x 1em (its own size). Pulling the headline up by the
-     difference puts both cap-tops on the same line at any width. */
+     difference puts both cap-tops on the same line at any width.
+     The headline's looser line-height (1.22 vs 1.05) adds half the extra,
+     0.085em, above its first line, so that comes off too. */
   @media (min-width: 1024px) {
     .about { padding-top: 0; }
-    h1 { margin-top: calc(0.17 * (2.6rem - 1em)); }
+    h1 { margin-top: calc(0.17 * (2.6rem - 1em) - 0.085em); }
   }
   .copy { margin-top: 2rem; font-size: var(--step-1); line-height: 1.6; }
   .copy p + p { margin-top: 1em; }
