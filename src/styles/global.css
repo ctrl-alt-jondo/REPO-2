@@ -224,8 +224,15 @@ button { font: inherit; color: inherit; }
 }
 .glass-track .pill.glass[aria-current="page"]::after { transition: none; }
 
-.glass-track.is-flowing .pill.glass { box-shadow: none; }
-.glass-track.is-flowing .pill.glass::after { display: none; }
+/* While flowing, NO item draws its own mint, including the one under the
+   cursor. (The :hover variants matter: "current + hovered" is a more
+   specific selector than "flowing", so without them the clicked item's
+   mint edge would win and draw a ring while the shape is still travelling.) */
+.glass-track.is-flowing .pill.glass,
+.glass-track.is-flowing .pill.glass[aria-current="page"],
+.glass-track.is-flowing .pill.glass[aria-current="page"]:hover { box-shadow: none; }
+.glass-track.is-flowing .pill.glass::after,
+.glass-track.is-flowing .pill.glass[aria-current="page"]::after { display: none; }
 
 .glass-indicator {
   position: absolute; z-index: 0;
