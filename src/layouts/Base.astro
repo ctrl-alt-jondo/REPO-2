@@ -378,12 +378,27 @@ const nav = [
     padding: 1.25rem var(--gutter) 0.75rem;
   }
   /* Below the solid part, white fades to clear. It starts as tall as the
-     menu row and shrinks along with it, ending as a short soft edge. */
+     menu row and shrinks along with it, settling at a long, soft 4.5rem tail.
+     The many stops trace an ease-out curve instead of a straight line: a
+     two-stop gradient fades at a constant rate, which the eye reads as a
+     visible edge where it starts and stops. Easing the opacity hides both
+     ends (the same idea as easing keyframes instead of linear ones). */
   .sidebar::after {
     content: "";
     position: absolute; left: 0; right: 0; top: 100%; z-index: -1;
-    height: calc(var(--menu-room) * (1 - var(--p, 0)) + 1.5rem);
-    background: linear-gradient(var(--bg) 0%, rgb(255 255 255 / 0.85) 40%, rgb(255 255 255 / 0));
+    height: calc(var(--menu-room) * (1 - var(--p, 0)) + 4.5rem);
+    background: linear-gradient(
+      rgb(255 255 255 / 1) 0%,
+      rgb(255 255 255 / 0.96) 10%,
+      rgb(255 255 255 / 0.88) 20%,
+      rgb(255 255 255 / 0.77) 30%,
+      rgb(255 255 255 / 0.64) 40%,
+      rgb(255 255 255 / 0.5) 50%,
+      rgb(255 255 255 / 0.36) 60%,
+      rgb(255 255 255 / 0.23) 70%,
+      rgb(255 255 255 / 0.12) 80%,
+      rgb(255 255 255 / 0.04) 90%,
+      rgb(255 255 255 / 0) 100%);
     pointer-events: none;
   }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
