@@ -1,7 +1,7 @@
 ---
 title: "Calendly Rebrand Launch"
 client: "Calendly"
-roles: ["Creative Director"]
+roles: ["Creative Director", "Executive Producer"]
 video:
   provider: youtube
   id: "uWdLrmM0Fj8"
