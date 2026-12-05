@@ -166,7 +166,7 @@ const nav = [
             (function () {
               // BAND: how far in from the edge the bending reaches (px).
               // STRENGTH: how far, at most, the edge pulls pixels (scale/2 px).
-              var KEY = "nav-flow", FLOW_MS = 520, BAND = 12, STRENGTH = 18;
+              var KEY = "nav-flow", FLOW_MS = 520, BAND = 24, STRENGTH = 36;
               function box(p) { return { left: p.offsetLeft, top: p.offsetTop, width: p.offsetWidth, height: p.offsetHeight }; }
               function lerp(a, b, t) { return a + (b - a) * t; }
               function mix(a, b, t) { return { left: lerp(a.left, b.left, t), top: lerp(a.top, b.top, t), width: lerp(a.width, b.width, t), height: lerp(a.height, b.height, t) }; }

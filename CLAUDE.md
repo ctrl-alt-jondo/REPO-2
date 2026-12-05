@@ -65,7 +65,7 @@ info, private links). The contact email lives only where the form needs it.
   inline script after `</nav>` in `Base.astro`).
   **Liquid glass**: while flowing, the indicator is a lens above the menu text:
   it carries an inert copy of the `<ul>` bent by an SVG displacement filter
-  (`#liquid-glass`). The map is four fixed-width edge strips (BAND 12px), so the
+  (`#liquid-glass`). The map is four fixed-width edge strips (BAND 24px, STRENGTH 36), so the
   bend travels with the edges; text inside the pill is untouched. Edges move
   with overlapping action (leading edge over the first 68% of the time, trailing
   edge follows), and bend strength tracks edge speed (Screen-blended humps),
