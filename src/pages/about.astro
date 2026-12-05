@@ -35,6 +35,18 @@ import Base from "../layouts/Base.astro";
 <style>
   .about { max-width: 48rem; padding-top: clamp(0.5rem, 3vw, 2rem); }
   h1 { font-size: var(--step-3); }
+
+  /* Desktop: line the top of the headline's capitals up with the top of
+     "Isaac Maltzer" in the sidebar. Both boxes already start at the same
+     height (2.5rem from the top), but a text box has empty space above the
+     capitals, and that space grows with font size: about 0.17em in Clash
+     Grotesk. The sidebar name is 2.6rem, so its gap is 0.17 x 2.6rem; the
+     headline's is 0.17 x 1em (its own size). Pulling the headline up by the
+     difference puts both cap-tops on the same line at any width. */
+  @media (min-width: 1024px) {
+    .about { padding-top: 0; }
+    h1 { margin-top: calc(0.17 * (2.6rem - 1em)); }
+  }
   .copy { margin-top: 2rem; font-size: var(--step-1); line-height: 1.6; }
   .copy p + p { margin-top: 1em; }
   .facts { margin-top: 3rem; border-top: 1px solid var(--line); }
