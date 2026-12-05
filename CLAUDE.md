@@ -84,6 +84,11 @@ info, private links). The contact email lives only where the form needs it.
 - About and Contact headlines: cap tops aligned with the sidebar name on desktop.
 - About headline: "I'm Isaac." always on line 1; "creative director" and
   "motion designer" in mint glass bubbles.
+- Video play buttons: hidden until hover (or keyboard focus) on mouse devices;
+  always visible on touch screens (`@media (hover: hover)` in VideoPlayer).
+- Thumbnails are local files in `src/assets/thumbs/`, NOT pulled live from
+  Vimeo/YouTube. When a thumbnail changes on Vimeo, re-download it (Vimeo
+  oEmbed `thumbnail_url`, swap the size suffix for `d_1920x1080`) over the file.
 - Work pages: mint glass X (top right, desktop fixed); Escape also closes.
 - Mobile menu: Work / About / Say hello! always in one row, scrubbed out
   (fade + shrink) over the first 90px of scroll; no hamburger. LinkedIn sits at the

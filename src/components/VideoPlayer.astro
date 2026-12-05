@@ -139,6 +139,15 @@ const external =
   @media (prefers-reduced-motion: reduce) {
     .play svg { animation: none; }
   }
+  /* With a mouse, the play button only appears while the video is hovered
+     (or focused from the keyboard). Fading the whole button keeps the
+     entrance animation on the circle inside it untouched. Touch screens
+     have no hover, so there it always shows: otherwise you'd never know
+     the poster plays. */
+  @media (hover: hover) {
+    .play { opacity: 0; transition: opacity 350ms var(--ease-out); }
+    .player:hover .play, .play:focus-visible { opacity: 1; }
+  }
   .player:hover :global(img) { scale: 1.02; }
   .play:hover svg, .play:focus-visible svg { scale: 1.12; }
   /* A hairline drawn inside the tile, so thumbnails with white backgrounds
