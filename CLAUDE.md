@@ -128,6 +128,9 @@ info, private links). The contact email lives only where the form needs it.
 - Named view-transition elements are painted as their own layer: whatever is
   outside the named element (borders, overlays) pops in at the end. Name the
   container, not the image.
+- iOS Safari clips the `box-shadow` of an animating element to a square while
+  it's on its own GPU layer. Don't animate elements that carry a box-shadow; the
+  play button draws its shadow as a radial gradient on `.disc::before` instead.
 - Inline-block glass bubbles inside headings use `line-height: 1` and negative
   block margins so they don't push lines apart.
 - The preview sandbox blocks fetches to other hosts and remote images; the live
