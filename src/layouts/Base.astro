@@ -176,36 +176,67 @@ const nav = [
         });
       }
 
-      // "Motion Designer" lift. Plain CSS :hover drops a letter the instant
-      // the cursor leaves, so a fast swipe only nudges each one. Instead, each
-      // letter is a tiny state machine with two facts:
-      //   hovering: is the cursor on it right now?
-      //   reached:  has the rise transition finished?
-      // It comes down only when BOTH say so: cursor gone AND top reached.
-      // "transitionend" is the browser telling us a CSS transition completed.
+      // "Motion Designer" dodge. Letters slide away from the cursor when it
+      // comes within a small radius, then drift home when it leaves.
+      //
+      // The math, per letter, on each mouse move:
+      //   1. Vector from cursor to the letter's centre: (dx, dy), length d.
+      //   2. Outside RADIUS: no push. Inside: strength falls off smoothly
+      //      from full (cursor on the letter) to zero (at the edge).
+      //   3. Push = unit direction (dx/d, dy/d) x MAX x strength.
+      // JS only sets the TARGET offset; the CSS transition animates toward
+      // it, so the motion keeps the same 700ms ease as before.
+      const RADIUS = 34; // px: how close the cursor must get
+      const MAX = 6;     // px: the furthest a letter will move
       function initPlayLift() {
-        document.querySelectorAll<HTMLElement>("[data-play-lift]:not([data-ready])").forEach((word) => {
-          word.dataset.ready = "";
-          word.querySelectorAll<HTMLElement>(".ch").forEach((ch) => {
-            const glyph = ch.firstElementChild as HTMLElement;
-            let hovering = false;
-            let reached = false;
-            const drop = () => { ch.classList.remove("up"); reached = false; };
+        const word = document.querySelector<HTMLElement>("[data-play-lift]");
+        if (!word || "ready" in word.dataset) return;
+        word.dataset.ready = "";
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-            ch.addEventListener("pointerenter", () => {
-              hovering = true;
-              if (!ch.classList.contains("up")) ch.classList.add("up");
-            });
-            ch.addEventListener("pointerleave", () => {
-              hovering = false;
-              if (reached) drop();          // already at the top: fall now
-            });                             // otherwise transitionend will do it
-            glyph.addEventListener("transitionend", () => {
-              if (!ch.classList.contains("up")) return; // that was the fall
-              reached = true;
-              if (!hovering) drop();        // cursor left mid-rise: fall now
-            });
-          });
+        // The outer .ch never moves, so its box is the letter's resting spot.
+        const letters = [...word.querySelectorAll<HTMLElement>(".ch")].map((ch) => ({
+          rest: ch, glyph: ch.firstElementChild as HTMLElement, moved: false,
+        }));
+
+        let frame = 0, mx = 0, my = 0;
+        const update = () => {
+          frame = 0;
+          const area = word.getBoundingClientRect();
+          // Cheap early exit: cursor nowhere near the word.
+          const near = mx > area.left - RADIUS && mx < area.right + RADIUS &&
+                       my > area.top - RADIUS && my < area.bottom + RADIUS;
+          for (const l of letters) {
+            let x = 0, y = 0;
+            if (near) {
+              const r = l.rest.getBoundingClientRect();
+              const dx = r.left + r.width / 2 - mx;
+              const dy = r.top + r.height / 2 - my;
+              const d = Math.hypot(dx, dy);
+              if (d < RADIUS) {
+                const strength = 1 - (d / RADIUS) ** 2; // smooth falloff
+                // Dead centre has no direction, so default to straight up.
+                const ux = d ? dx / d : 0, uy = d ? dy / d : -1;
+                x = ux * MAX * strength;
+                y = uy * MAX * strength;
+              }
+            }
+            if (x || y || l.moved) {
+              l.glyph.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+              l.moved = !!(x || y);
+            }
+          }
+        };
+        // pointermove can fire faster than the screen refreshes; batching
+        // into requestAnimationFrame means at most one update per frame.
+        document.addEventListener("pointermove", (e) => {
+          mx = e.clientX; my = e.clientY;
+          if (!frame) frame = requestAnimationFrame(update);
+        }, { passive: true });
+        // Cursor left the window: send everything home.
+        document.documentElement.addEventListener("pointerleave", () => {
+          mx = my = -1e4;
+          if (!frame) frame = requestAnimationFrame(update);
         });
       }
 
@@ -250,25 +281,14 @@ const nav = [
   .play-color .ch { transition: color 1.2s ease-out; }
   .play-color .ch.lit { transition: none; }
 
-  /* "Motion Designer": pure CSS. Hovering a letter lifts it; leaving lets it
-     settle back. One transition covers both directions (700ms with a soft
-     overshoot curve), so the rise is as smooth as the return.
-     Why two spans per letter: the outer one stays put and catches the hover,
-     the inner one moves. If the hovered box itself moved, it could slide out
-     from under a still cursor, lose :hover, drop back, get hovered again...
-     and jitter. Separating "hit area" from "visual" is a standard trick. */
+  /* "Motion Designer": letters dodge the cursor (JS in initPlayLift sets
+     each letter's target offset). This transition does the actual motion:
+     700ms with a soft overshoot, the same feel in both directions.
+     Two spans per letter: the outer one stays put and marks the letter's
+     resting position for the maths; the inner one is what moves. */
   .play-lift .ch > span {
     display: inline-block;
     transition: translate 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  /* JS adds .up and decides when to take it off (see initPlayLift), so a
-     letter always reaches the top before it falls. Without JS, plain :hover
-     still works, it just can't guarantee the full rise. */
-  .play-lift .ch.up > span,
-  html:not(.js) .play-lift .ch:hover > span { translate: 0 -0.35em; }
-  @media (prefers-reduced-motion: reduce) {
-    .play-lift .ch.up > span,
-    html:not(.js) .play-lift .ch:hover > span { translate: none; }
   }
 
   .menu { display: none; padding-top: 1.5rem; }
