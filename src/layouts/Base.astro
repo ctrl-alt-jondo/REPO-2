@@ -33,9 +33,15 @@ const path = Astro.url.pathname;
 const letters = (text: string) => [...text];
 
 // "Work" stays highlighted on project pages too.
+const linkedin = "https://www.linkedin.com/in/isaac-maltzer/";
+const linkedinIcon = "M6.94 8.5H3.56V20h3.38V8.5ZM5.25 3a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92ZM20.44 13.4c0-3.1-1.65-4.55-3.86-4.55a3.34 3.34 0 0 0-3.02 1.66V8.5h-3.37V20h3.37v-5.7c0-1.5.29-2.95 2.14-2.95 1.83 0 1.86 1.71 1.86 3.05V20h3.38v-6.6Z";
+
 const nav = [
   { href: "/", label: "Work", active: path === "/" || path.startsWith("/work/") },
   { href: "/about/", label: "About", active: path.startsWith("/about") },
+  // Phones only: joins the menu row so the travelling pill covers all three.
+  // (Desktop keeps "Say hello!" at the bottom of the sidebar instead.)
+  { href: "/contact/", label: "Say hello!", active: path.startsWith("/contact"), phoneOnly: true },
 ];
 ---
 <!doctype html>
@@ -96,7 +102,7 @@ const nav = [
             <span class="glass-indicator" aria-hidden="true" data-glass-indicator></span>
             <ul>
               {nav.map((item) => (
-                <li><a class="pill glass" href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a></li>
+                <li class:list={{ "phone-only": item.phoneOnly }}><a class="pill glass" href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a></li>
               ))}
             </ul>
           </nav>
@@ -104,8 +110,8 @@ const nav = [
           <div class="contact">
             <div class="row">
               <a class="pill glass" href="/contact/" aria-current={path.startsWith("/contact") ? "page" : undefined}>Say hello!</a>
-              <a class="pill icon glass" href="https://www.linkedin.com/in/isaac-maltzer/" target="_blank" rel="me noopener" aria-label="LinkedIn">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.94 8.5H3.56V20h3.38V8.5ZM5.25 3a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92ZM20.44 13.4c0-3.1-1.65-4.55-3.86-4.55a3.34 3.34 0 0 0-3.02 1.66V8.5h-3.37V20h3.37v-5.7c0-1.5.29-2.95 2.14-2.95 1.83 0 1.86 1.71 1.86 3.05V20h3.38v-6.6Z"/></svg>
+              <a class="pill icon glass" href={linkedin} target="_blank" rel="me noopener" aria-label="LinkedIn">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedinIcon}/></svg>
               </a>
             </div>
           </div>
@@ -115,6 +121,14 @@ const nav = [
       <main id="main">
         <slot />
       </main>
+
+      <!-- Phones only: LinkedIn sits at the very bottom left of every page.
+           (On desktop it lives in the sidebar.) -->
+      <footer class="phone-footer">
+        <a class="pill icon glass" href={linkedin} target="_blank" rel="me noopener" aria-label="LinkedIn">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedinIcon}/></svg>
+        </a>
+      </footer>
     </div>
 
     <script>
@@ -280,7 +294,10 @@ const nav = [
         if (!track || !ind || "ready" in track.dataset) return;
         track.dataset.ready = "";
         const pills = [...track.querySelectorAll<HTMLAnchorElement>("a.pill")];
-        const current = () => pills.find((p) => p.getAttribute("aria-current") === "page");
+        // offsetParent is null for anything hidden with display: none, e.g. the
+        // phone-only "Say hello!" item on desktop. A hidden item can't be
+        // the start of the flow (it has no position on screen).
+        const current = () => pills.find((p) => p.getAttribute("aria-current") === "page" && p.offsetParent);
         const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
         pills.forEach((pill) => {
@@ -384,6 +401,11 @@ const nav = [
   nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .row { display: flex; gap: 0.5rem; }
 
+  /* Phones: "Say hello!" is in the menu row and LinkedIn is in the footer,
+     so the sidebar's contact block isn't needed. */
+  .contact { display: none; }
+  .phone-footer { padding: 0 var(--gutter) var(--gutter); }
+
   main { padding: 0 var(--gutter) var(--gutter); }
 
   /* ---- Desktop: fixed sidebar + content column ---- */
@@ -401,6 +423,8 @@ const nav = [
     }
     .name { font-size: 2.6rem; }
     .menu-btn { display: none; }
+    .contact { display: block; }
+    .phone-only, .phone-footer { display: none; }
     .menu, .sidebar:has([aria-expanded="true"]) .menu {
       display: flex; flex-direction: column; justify-content: space-between;
       flex: 1; padding-top: 4rem;
