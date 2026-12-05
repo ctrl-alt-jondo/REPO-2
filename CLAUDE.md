@@ -81,6 +81,7 @@ info, private links). The contact email lives only where the form needs it.
   960ms ease-out after 80ms. Sidebar is excluded (`transition:animate="none"`).
   Card → work page: the whole video box (`.media` / `.player`, incl. border and
   rounded corners) morphs; play button fades in 650ms later.
+- About and Contact headlines: cap tops aligned with the sidebar name on desktop.
 - About headline: "I'm Isaac." always on line 1; "creative director" and
   "motion designer" in mint glass bubbles.
 - Work pages: mint glass X (top right, desktop fixed); Escape also closes.

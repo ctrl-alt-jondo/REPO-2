@@ -92,6 +92,13 @@ const thanksUrl = new URL("/contact/?sent=1", Astro.site).href;
 <style>
   .contact { max-width: 40rem; padding-top: clamp(0.5rem, 3vw, 2rem); }
   h1 { font-size: var(--step-3); }
+  /* Desktop: line the headline's cap tops up with the sidebar name, as on the
+     About page. The formula offsets for the size difference between the two
+     (the name is 2.6rem) at this headline's 1.05 line-height. */
+  @media (min-width: 1024px) {
+    .contact { padding-top: 0; }
+    h1 { margin-top: calc(0.17 * (2.6rem - 1em)); }
+  }
   .lede { margin-top: 1rem; font-size: var(--step-1); line-height: 1.55; }
   .lede a { color: var(--text); text-underline-offset: 3px; }
 
