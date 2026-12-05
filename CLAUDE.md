@@ -74,6 +74,11 @@ info, private links). The contact email lives only where the form needs it.
   clean. STRENGTH 36. Edges move with overlapping action (leading edge over the
   first 68%, trailing follows); bend strength tracks edge speed (Screen-blended
   humps), 0 at rest. Driven per frame by rAF.
+  **Scale in / out**: when there is no pill to flow from (desktop Say hello page →
+  menu) the indicator grows from the clicked pill's centre (ease-out 0.22,1,0.36,1);
+  going to Say hello (`a[data-flow-out]`, outside the track) it shrinks into the old
+  pill's centre. Both keep the lens copy (text never covered), bend strength follows
+  edge speed and is capped at 0.6 x the pill's current height.
 - **Playful sidebar letters**: "Creative Director" letters flash mint/teal/blue/
   indigo/violet/purple and fade back; "Motion Designer" letters dodge the cursor
   (34px radius, max 6px, 700ms overshoot ease).

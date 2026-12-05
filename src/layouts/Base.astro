@@ -231,12 +231,18 @@ const nav = [
                 var filt = document.getElementById("liquid-glass");
                 var ul = track.querySelector(":scope > ul");
                 if (!ind) return;
-                var a = from ? box(from) : null, b = box(to);
+                // Three moves: FLOW (pill to pill), IN (no pill was selected,
+                // e.g. leaving Say hello on desktop: grow from the new pill's
+                // centre) and OUT (going to a page with no menu pill: shrink
+                // into the old pill's centre). All three keep the lens copy, so
+                // the text is never covered and never pops.
+                var a = from ? box(from) : null, b = to ? box(to) : null;
+                if (!a && !b) return;
 
                 // The text copy inside the lens, built fresh each time so it
                 // matches the menu exactly (inert: not clickable or focusable).
                 var copy = null, fe = {}, feMap;
-                if (lens && filt && ul && a) {
+                if (lens && filt && ul) {
                   copy = ul.cloneNode(true);
                   copy.className += " lens-copy";
                   copy.setAttribute("inert", "");
@@ -278,9 +284,30 @@ const nav = [
                   return 1 - (1 - hump(phase(p, 0))) * (1 - hump(phase(p, 1 - LEAD)));
                 }
 
+                // IN grows on a soft ease-out (quick start, long settle); OUT
+                // shrinks on the in-out curve. Both scale around the centre, and
+                // fade only at the tiny end so there's no dot popping on or off.
+                var grow = bezier(0.22, 1, 0.36, 1);
+                function scaled(r, k) {
+                  var w = r.width * k, h = r.height * k;
+                  return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+                }
+                // Edge speed for IN/OUT, as 0..1. The scale curve's slope is
+                // its speed (steepest = fastest). IN's ease-out is fastest at the
+                // very start, so a short ramp keeps a dot-sized pill from bending
+                // hard; then it relaxes to exactly 0 as the pill settles.
+                var curve = a ? ease : grow;
+                function rawSpeed(p) {
+                  var d = 0.005, v = (curve(Math.min(1, p + d)) - curve(Math.max(0, p - d))) / (2 * d);
+                  return a ? v : v * smooth(0, 0.12, p);
+                }
+                var peak = 0;
+                if (!a || !b) for (var i = 0; i <= 100; i++) peak = Math.max(peak, rawSpeed(i / 100));
+                function speedAt(p) { return p >= 1 ? 0 : rawSpeed(p) / peak; }
                 function frame(p) {                  // p: 0..1 linear time
-                  var e = ease(p), r;
-                  if (!a) { r = b; ind.style.opacity = String(e); }
+                  var r;
+                  if (!a) { r = scaled(b, grow(p)); ind.style.opacity = String(smooth(0, 0.3, p)); }
+                  else if (!b) { r = scaled(a, 1 - ease(p)); ind.style.opacity = String(1 - smooth(0.6, 1, p)); }
                   else r = edgesAt(p);
                   ind.style.left = r.left + "px"; ind.style.top = r.top + "px";
                   ind.style.width = r.width + "px"; ind.style.height = r.height + "px";
@@ -302,11 +329,18 @@ const nav = [
                     // Bend strength follows how fast the edges are moving: it
                     // builds as they move and relaxes as they glide to a stop,
                     // reaching exactly 0 once both edges have landed.
-                    feMap.setAttribute("scale", (STRENGTH * motionAt(p)).toFixed(2));
+                    // IN/OUT: every edge moves at once, so the bend follows the
+                    // edges' speed directly (the slope of the scale curve).
+                    var m = a && b ? motionAt(p) : speedAt(p);
+                    // A small lens bends less (like thinner glass): cap the bend by
+                    // the pill's current height so a tiny pill never scrambles text.
+                    var k = STRENGTH * m;
+                    if (!a || !b) k = Math.min(k, r.height * 0.6);
+                    feMap.setAttribute("scale", k.toFixed(2));
                   }
                 }
 
-                var dur = a ? FLOW_MS : 250, start = performance.now() - elapsed;
+                var dur = FLOW_MS, start = performance.now() - elapsed;
                 track.classList.add("is-flowing");
                 frame(Math.min(1, elapsed / dur));
                 (function tick(now) {
@@ -330,7 +364,7 @@ const nav = [
                 var pills = [].slice.call(track.querySelectorAll("a.pill"));
                 var from = pills.find(function (p) { return path(p) === note.from && p.offsetParent; });
                 var to = pills.find(function (p) { return path(p) === note.to && p.offsetParent; });
-                if (to) play(track, from, to, elapsed);
+                if (to || from) play(track, from, to, elapsed);
               }
               window.__navFlow = { play: play, resume: resume, KEY: KEY };
               resume();
@@ -339,7 +373,7 @@ const nav = [
 
           <div class="contact">
             <div class="row">
-              <a class="pill glass" href="/contact/" aria-current={path.startsWith("/contact") ? "page" : undefined}>Say hello!</a>
+              <a class="pill glass" href="/contact/" data-flow-out aria-current={path.startsWith("/contact") ? "page" : undefined}>Say hello!</a>
               <a class="pill icon glass" href={linkedin} target="_blank" rel="me noopener" aria-label="LinkedIn">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedinIcon}/></svg>
               </a>
@@ -513,7 +547,7 @@ const nav = [
       // at the same moment; the animation itself lives in the inline script
       // after the <nav> (window.__navFlow), so the new page can resume it.
       type NavFlow = {
-        play: (track: HTMLElement, from: HTMLElement | undefined, to: HTMLElement, elapsed: number) => void;
+        play: (track: HTMLElement, from: HTMLElement | undefined, to: HTMLElement | undefined, elapsed: number) => void;
         resume: () => void;
         KEY: string;
       };
@@ -553,6 +587,24 @@ const nav = [
             // Change page right away. navigate() uses the client router if
             // it's on, otherwise a normal page load.
             navigate(pill.href);
+          });
+        });
+        // Desktop "Say hello!" lives outside the menu, so its page has no menu
+        // pill: the current pill shrinks away (OUT) instead of cutting.
+        document.querySelectorAll<HTMLAnchorElement>("a[data-flow-out]").forEach((link) => {
+          link.addEventListener("click", (e) => {
+            const from = current();
+            const f = flow();
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            if (!from || reduce || !f || track.classList.contains("is-flowing")) return;
+            e.preventDefault();
+            from.removeAttribute("aria-current");
+            f.play(track, from, undefined, 0);
+            const path = (a: HTMLAnchorElement) => new URL(a.href).pathname.replace(/index\.html$/, "");
+            try {
+              sessionStorage.setItem(f.KEY, JSON.stringify({ from: path(from), to: path(link), t: Date.now() }));
+            } catch {}
+            navigate(link.href);
           });
         });
       }

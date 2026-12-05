@@ -128,6 +128,15 @@ Built with Claude Code (cloud sessions), starting 5 Dec 2026.
 - Liquid glass tuned: edge-only band, overlapping edge motion, curved rim warp
   (no crushing in the middle).
 
+## 10. Thumbnails and smooth menu entries
+
+- Thumbnails re-sourced at 1920px from Vimeo (and the Onboarding master file);
+  YouTube ones (capped at 1280px by YouTube) AI-upscaled to 1920x1080.
+- Play button shows only on hover (mouse devices).
+- Leaving Say hello: the menu text used to vanish under the mint shape and pop
+  back. Now the liquid-glass pill scales in from the clicked item's centre, bending
+  the text at its edges as it grows; going to Say hello it scales out the same way.
+
 ---
 
 ## Open to-dos
