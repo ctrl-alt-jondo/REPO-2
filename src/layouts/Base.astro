@@ -55,8 +55,10 @@ const nav = [
          when something will un-hide it. -->
     <script is:inline>document.documentElement.classList.add("js");</script>
 
-    <!-- Client-side page transitions (cross-fades + shared-element morphs) -->
-    <ClientRouter />
+    <!-- Client-side page transitions (cross-fades + shared-element morphs).
+         Left out of the private preview build, whose sandbox blocks the
+         browser-history API the router depends on. -->
+    {!import.meta.env.PUBLIC_PREVIEW && <ClientRouter />}
   </head>
   <body>
     <a class="skip visually-hidden" href="#main">Skip to content</a>
@@ -117,8 +119,10 @@ const nav = [
         );
         document.querySelectorAll("[data-reveal]:not(.is-in)").forEach((el) => io.observe(el));
       }
-      // With ClientRouter, the page doesn't fully reload between routes, so we
-      // re-run setup on Astro's page-load event instead of just once.
+      // Run now, and again after each ClientRouter navigation (the page doesn't
+      // fully reload between routes). initReveal skips elements already done,
+      // so running it twice is harmless.
+      initReveal();
       document.addEventListener("astro:page-load", initReveal);
     </script>
   </body>

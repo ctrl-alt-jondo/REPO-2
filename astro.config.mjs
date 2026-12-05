@@ -9,6 +9,12 @@ export default defineConfig({
 
   integrations: [sitemap()],
 
+  build: {
+    // Folder for bundled CSS/JS/images/fonts. The private preview host
+    // reserves names starting with "_", so preview builds use "assets".
+    assets: process.env.PUBLIC_PREVIEW ? "assets" : "_astro",
+  },
+
   // Astro downloads these from Google at build time and serves them from
   // your own domain: faster, and no third-party request on every page view.
   fonts: [

@@ -27,8 +27,15 @@ const src =
     : provider === "youtube"
       ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1`
       : id;
+
+// Plain link to the video's own page, used by the preview build (whose
+// sandbox blocks embedded players) instead of loading the player inline.
+const external =
+  provider === "vimeo" ? `https://vimeo.com/${id}`
+  : provider === "youtube" ? `https://www.youtube.com/watch?v=${id}`
+  : id;
 ---
-<div class="player" style={`--ar: ${aspect}`} data-player data-provider={provider} data-src={src} data-title={title}>
+<div class="player" style={`--ar: ${aspect}`} data-player data-provider={provider} data-src={src} data-external={external} data-title={title}>
   <Image
     src={poster}
     alt=""
@@ -48,7 +55,16 @@ const src =
     document.querySelectorAll<HTMLElement>("[data-player]:not([data-ready])").forEach((el) => {
       el.dataset.ready = "";
       el.querySelector("button")?.addEventListener("click", () => {
-        const { provider, src = "", title = "" } = el.dataset;
+        const { provider, src = "", title = "", external = "" } = el.dataset;
+        if (import.meta.env.PUBLIC_PREVIEW) {
+          // An <a> click opens outside the sandboxed preview frame.
+          const a = document.createElement("a");
+          a.href = external;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.click();
+          return;
+        }
         let media: HTMLElement;
         if (provider === "file") {
           const v = document.createElement("video");
@@ -71,6 +87,7 @@ const src =
       });
     });
   }
+  initPlayers();
   document.addEventListener("astro:page-load", initPlayers);
 </script>
 

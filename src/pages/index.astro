@@ -74,11 +74,10 @@ const randoms = await getProjects("random");
     margin-block: 1.25rem 2rem;
   }
   .line { display: block; }
-  /* Echo of the logo: a mint block sitting behind and offset from the word. */
-  /* Dark letters on mint, like the logo. The block is a pseudo-element so it
-     can animate (scaleX wipe) independently of the text. */
-  /* inline-block + matching line-height makes the box hug the caps instead of
-     the font's much taller ascender/descender area. */
+  /* Dark letters on a mint block, like the logo. The block is a pseudo-element
+     so it can animate (scaleX wipe) separately from the text. inline-block +
+     matching line-height makes the box hug the caps instead of the font's much
+     taller ascender/descender area. */
   .mark { display: inline-block; line-height: 0.92; position: relative; z-index: 0; color: var(--ink); padding-inline: 0.06em; }
   .mark::before {
     content: "";

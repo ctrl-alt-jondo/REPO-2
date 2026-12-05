@@ -64,6 +64,13 @@ npm run dev
 
 Then open http://localhost:4321. Edits hot-reload instantly.
 
+## Private preview
+
+`npm run build:preview` builds a copy of the site into `.preview/` that works from any
+sub-folder (all links made relative). It's used to publish a private, clickable preview link
+for design reviews. In that build, play buttons open the video on Vimeo/YouTube instead of
+embedding it, and page transitions are off. The real site is unaffected.
+
 ## Deploying
 
 Every push to `main` triggers `.github/workflows/deploy.yml`, which builds the site and
