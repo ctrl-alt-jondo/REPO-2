@@ -323,9 +323,14 @@ button { font: inherit; color: inherit; }
    transitions play it between pages; others simply cut, as before. */
 @view-transition { navigation: auto; }
 ::view-transition-old(content),
-::view-transition-old(phone-footer) { animation: 220ms cubic-bezier(0.4, 0, 1, 1) both content-out; }
+::view-transition-old(phone-footer) { animation: 440ms cubic-bezier(0.16, 1, 0.3, 1) both content-out; }
 ::view-transition-new(content),
-::view-transition-new(phone-footer) { animation: 480ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both content-in; }
+::view-transition-new(phone-footer) { animation: 960ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both content-in; }
+/* Match the router's "none" for the sidebar on full page loads too: hide the
+   frozen old snapshot and show the live new one, so the nav pill keeps
+   animating straight through the page change. */
+::view-transition-old(sidebar) { animation: none; opacity: 0; }
+::view-transition-new(sidebar) { animation: none; }
 
 /* Scroll-reveal. JS adds .is-in when the element enters the viewport.
    Without JS, or if the user prefers reduced motion, everything just shows. */
