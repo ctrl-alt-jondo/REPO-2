@@ -180,6 +180,7 @@ button { font: inherit; color: inherit; }
    to white toward the top left, where the light hits. Used by the current
    page's pill, and by the travelling indicator in the nav. */
 .pill.glass[aria-current="page"],
+.pill.glass.glass-mint,
 .glass-indicator,
 .glass-word {
   --glass-fill:
@@ -192,7 +193,8 @@ button { font: inherit; color: inherit; }
     0 1px 3px rgb(10 80 60 / 0.14),
     0 8px 16px -8px rgb(10 110 80 / 0.28);
 }
-.pill.glass[aria-current="page"] { color: var(--mint-ink); }
+.pill.glass[aria-current="page"],
+.pill.glass.glass-mint { color: var(--mint-ink); }
 
 /* ---- The nav's travelling mint ----
    Two jobs, two pieces:
@@ -271,7 +273,7 @@ button { font: inherit; color: inherit; }
 /* Users who ask for less transparency or more contrast get solid pills. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .pill.glass::after { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
-  .pill.glass[aria-current="page"]::after, .glass-indicator, .glass-word { background: var(--mint); }
+  .pill.glass[aria-current="page"]::after, .pill.glass.glass-mint::after, .glass-indicator, .glass-word { background: var(--mint); }
 }
 
 .muted { color: var(--muted); }

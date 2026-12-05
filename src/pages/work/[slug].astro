@@ -26,6 +26,15 @@ const { Content } = await render(project);
 ---
 <Base title={title} description={`${client}: ${title}`} image={thumbnail.src}>
   <article>
+    <!-- Close: back to the homepage grid. A real link (not a button with
+         JS), so it works without JavaScript, can be opened in a new tab,
+         and the router can animate it like any other navigation. -->
+    <div class="close-row">
+      <a class="pill icon glass glass-mint" href="/" aria-label="Close and return to all work" data-close>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+      </a>
+    </div>
+
     <VideoPlayer
       provider={video.provider}
       id={video.id}
@@ -59,7 +68,33 @@ const { Content } = await render(project);
   </article>
 </Base>
 
+<script>
+  // Escape also closes, the way it would close a lightbox. It "clicks" the
+  // real link so the client router handles it like a normal click.
+  // (Guarded so it's only wired up once across page navigations.)
+  if (!("closeKey" in document.documentElement.dataset)) {
+    document.documentElement.dataset.closeKey = "";
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      document.querySelector<HTMLAnchorElement>("[data-close]")?.click();
+    });
+  }
+</script>
+
 <style>
+  /* Phones: its own row above the video, pushed to the right. */
+  .close-row { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
+
+  /* Desktop: pinned to the top-right corner (position: fixed stays put while
+     the page scrolls, so the way out is always in reach), level with the
+     sidebar's top edge. The article gets extra right padding so the X sits
+     in its own gutter instead of covering the video's corner, where the
+     player's own buttons live. */
+  @media (min-width: 1024px) {
+    .close-row { position: fixed; z-index: 20; top: 2.5rem; right: 2rem; margin: 0; }
+    article { padding-right: 3.5rem; }
+  }
+
   .info {
     display: grid;
     gap: 1rem 3rem;
