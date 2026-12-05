@@ -7,6 +7,6 @@ video:
   id: "844053750"
 aspect: "16/9"
 thumbnail: ../../assets/thumbs/vimeo-844053750.jpg
-section: random
+section: work
 order: 180
 ---

@@ -41,7 +41,7 @@ video:
   id: "123456789"        # Vimeo/YouTube ID, or a full .mp4 URL for `file`
 aspect: "16/9"           # 16/9, 4/5, 1/1, 9/16...
 thumbnail: ../../assets/thumbs/my-poster.jpg
-section: work            # reel | work | random
+section: work            # reel | work
 order: 15                # lower = earlier; gaps of 10 let you slot things in
 ---
 A paragraph or three about the project. Plain Markdown: **bold**, links, lists all work.

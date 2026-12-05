@@ -6,7 +6,6 @@ import { getProjects } from "../lib/projects";
 
 const [reel] = await getProjects("reel");
 const work = await getProjects("work");
-const randoms = await getProjects("random");
 ---
 <Base>
   <section class="hero wrap">
@@ -54,17 +53,6 @@ const randoms = await getProjects("random");
     </div>
   </section>
 
-  {randoms.length > 0 && (
-    <section class="section wrap" aria-labelledby="fun-h">
-      <header class="section-head">
-        <h2 id="fun-h" class="display">The Fun Randoms</h2>
-        <p class="lede">Side quests, experiments, and edit-fest entries.</p>
-      </header>
-      <div class="grid">
-        {randoms.map((p, i) => <ProjectCard project={p} index={i} />)}
-      </div>
-    </section>
-  )}
 </Base>
 
 <style>
