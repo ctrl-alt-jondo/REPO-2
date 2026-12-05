@@ -167,6 +167,10 @@ const nav = [
               // BAND: how far in from the edge the bending reaches (px).
               // STRENGTH: how far, at most, the edge pulls pixels (scale/2 px).
               var KEY = "nav-flow", FLOW_MS = 520, BAND = 24, STRENGTH = 36;
+              // Touch devices (phones, tablets) skip the warp: iOS Safari's SVG
+              // filters don't render it to the desktop standard. There the pill
+              // slides UNDER the real text instead (see global.css), no lens.
+              var NO_WARP = matchMedia("(max-width: 1023px), (hover: none)");
               function box(p) { return { left: p.offsetLeft, top: p.offsetTop, width: p.offsetWidth, height: p.offsetHeight }; }
               function lerp(a, b, t) { return a + (b - a) * t; }
               function mix(a, b, t) { return { left: lerp(a.left, b.left, t), top: lerp(a.top, b.top, t), width: lerp(a.width, b.width, t), height: lerp(a.height, b.height, t) }; }
@@ -242,7 +246,7 @@ const nav = [
                 // The text copy inside the lens, built fresh each time so it
                 // matches the menu exactly (inert: not clickable or focusable).
                 var copy = null, fe = {}, feMap;
-                if (lens && filt && ul) {
+                if (lens && filt && ul && !NO_WARP.matches) {
                   copy = ul.cloneNode(true);
                   copy.className += " lens-copy";
                   copy.setAttribute("inert", "");
