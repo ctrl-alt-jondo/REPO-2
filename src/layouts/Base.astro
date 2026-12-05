@@ -122,7 +122,20 @@ const nav = [
             <!-- The lens filter (see the script below). Sizes are set per frame. -->
             <svg class="lens-defs" width="0" height="0" aria-hidden="true" focusable="false">
               <filter id="liquid-glass" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-                <feImage x="0" y="0" preserveAspectRatio="none" result="map" />
+                <!-- The map is built from four thin edge strips over a 50% grey
+                     base ("don't move"). Left/right strips steer pixels
+                     sideways (red), top/bottom strips steer them up/down
+                     (green). Only the strips' positions change per frame. -->
+                <feFlood flood-color="rgb(128,128,128)" result="base" />
+                <feImage data-edge="l" preserveAspectRatio="none" result="l" />
+                <feImage data-edge="r" preserveAspectRatio="none" result="r" />
+                <feImage data-edge="t" preserveAspectRatio="none" result="t" />
+                <feImage data-edge="b" preserveAspectRatio="none" result="b" />
+                <feMerge result="xmap"><feMergeNode in="base" /><feMergeNode in="l" /><feMergeNode in="r" /></feMerge>
+                <feMerge result="ymap"><feMergeNode in="base" /><feMergeNode in="t" /><feMergeNode in="b" /></feMerge>
+                <feColorMatrix in="xmap" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rx" />
+                <feColorMatrix in="ymap" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0.5  0 0 0 1 0" result="gy" />
+                <feComposite in="rx" in2="gy" operator="arithmetic" k2="1" k3="1" result="map" />
                 <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" />
               </filter>
             </svg>
@@ -143,14 +156,17 @@ const nav = [
             //
             // LIQUID GLASS: while it travels, the pill is a lens. It holds a
             // copy of the menu text, lined up exactly over the real text, and
-            // an SVG displacement filter bends that copy: hard at the edges,
-            // a gentle magnify in the middle. A displacement map works like
-            // the After Effects effect: red says "shift left/right", green
-            // says "shift up/down", 50% grey means "don't move". The warp's
-            // strength rides on the motion (0 at both ends, peak mid-stretch),
-            // so the landing frame matches the resting pill exactly.
+            // an SVG displacement filter bends that copy only within a fixed
+            // band along the pill's edges. A displacement map works like the
+            // After Effects effect: red says "shift left/right", green says
+            // "shift up/down", 50% grey means "don't move". Because the band
+            // travels with the edge, a letter bends as an edge sweeps over it
+            // and glides back as the edge moves on. Strength eases in on
+            // take-off and out on landing, so the last frame has no bend.
             (function () {
-              var KEY = "nav-flow", FLOW_MS = 520, WARP = 0.75;
+              // BAND: how far in from the edge the bending reaches (px).
+              // STRENGTH: how far, at most, the edge pulls pixels (scale/2 px).
+              var KEY = "nav-flow", FLOW_MS = 520, BAND = 12, STRENGTH = 18;
               function box(p) { return { left: p.offsetLeft, top: p.offsetTop, width: p.offsetWidth, height: p.offsetHeight }; }
               function lerp(a, b, t) { return a + (b - a) * t; }
               function mix(a, b, t) { return { left: lerp(a.left, b.left, t), top: lerp(a.top, b.top, t), width: lerp(a.width, b.width, t), height: lerp(a.height, b.height, t) }; }
@@ -172,30 +188,31 @@ const nav = [
               }
               var ease = bezier(0.65, 0, 0.35, 1);
 
-              // The displacement map, drawn once into a canvas. Each axis is
-              // handled separately (red from x only, green from y only), so the
-              // map can stretch with the pill without its edges going wrong.
-              var mapUrl;
-              function lensMap() {
-                if (mapUrl) return mapUrl;
-                var N = 128, cv = document.createElement("canvas");
-                cv.width = cv.height = N;
-                var g = cv.getContext("2d"), img = g.createImageData(N, N), d = img.data;
-                function f(u) {                       // u: 0..1 across the pill
-                  var c = u * 2 - 1, a = Math.abs(c), band = 0.38;
-                  var edge = a > 1 - band ? Math.pow((a - (1 - band)) / band, 2) : 0;
-                  var v = Math.sign(c) * edge - c * 0.14;   // outward at edges, inward = magnify
-                  return Math.max(-1, Math.min(1, v));
+              // The four edge strips, drawn once as tiny gradient images. Each
+              // fades from full pull at the edge to none at BAND px in, with a
+              // squared falloff, so a letter eases back to normal as the edge
+              // moves away from it. Pixels are pulled from OUTSIDE the edge:
+              // text the edge is crossing gets squeezed and bent along it.
+              var strips;
+              function edgeStrips() {
+                if (strips) return strips;
+                var N = 64;
+                function strip(horizontal, sign, edgeAtStart) {
+                  var cv = document.createElement("canvas");
+                  cv.width = horizontal ? N : 1; cv.height = horizontal ? 1 : N;
+                  var g = cv.getContext("2d"), img = g.createImageData(cv.width, cv.height), d = img.data;
+                  for (var k = 0; k < N; k++) {
+                    var u = (k + 0.5) / N, dist = edgeAtStart ? u : 1 - u;
+                    var v = Math.pow(1 - dist, 2), c = Math.round(128 + sign * 127 * v);
+                    d[k * 4] = horizontal ? c : 128; d[k * 4 + 1] = horizontal ? 128 : c;
+                    d[k * 4 + 2] = 128; d[k * 4 + 3] = 255;
+                  }
+                  g.putImageData(img, 0, 0);
+                  return cv.toDataURL();
                 }
-                for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
-                  var i = (y * N + x) * 4;
-                  d[i] = 128 + 127 * f((x + 0.5) / N);
-                  d[i + 1] = 128 + 127 * f((y + 0.5) / N);
-                  d[i + 2] = 128; d[i + 3] = 255;
-                }
-                g.putImageData(img, 0, 0);
-                return (mapUrl = cv.toDataURL());
+                return (strips = { l: strip(true, -1, true), r: strip(true, 1, false), t: strip(false, -1, true), b: strip(false, 1, false) });
               }
+              function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
               function play(track, from, to, elapsed) {
                 var ind = track.querySelector("[data-glass-indicator]");
@@ -203,17 +220,11 @@ const nav = [
                 var filt = document.getElementById("liquid-glass");
                 var ul = track.querySelector(":scope > ul");
                 if (!ind) return;
-                var a = from ? box(from) : null, b = box(to), span;
-                if (a) {
-                  var l = Math.min(a.left, b.left), t = Math.min(a.top, b.top);
-                  span = { left: l, top: t,
-                    width: Math.max(a.left + a.width, b.left + b.width) - l,
-                    height: Math.max(a.top + a.height, b.top + b.height) - t };
-                }
+                var a = from ? box(from) : null, b = box(to);
 
                 // The text copy inside the lens, built fresh each time so it
                 // matches the menu exactly (inert: not clickable or focusable).
-                var copy = null, feImg, feMap;
+                var copy = null, fe = {}, feMap;
                 if (lens && filt && ul && a) {
                   copy = ul.cloneNode(true);
                   copy.className += " lens-copy";
@@ -221,17 +232,45 @@ const nav = [
                   copy.querySelectorAll("a").forEach(function (x) { x.removeAttribute("aria-current"); x.setAttribute("tabindex", "-1"); x.dataset.ready = ""; });
                   copy.style.width = ul.offsetWidth + "px";
                   lens.replaceChildren(copy);
-                  feImg = filt.querySelector("feImage");
                   feMap = filt.querySelector("feDisplacementMap");
-                  var url = lensMap();
-                  feImg.setAttribute("href", url);
-                  feImg.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", url);
+                  var urls = edgeStrips();
+                  ["l", "r", "t", "b"].forEach(function (k) {
+                    fe[k] = filt.querySelector('[data-edge="' + k + '"]');
+                    fe[k].setAttribute("href", urls[k]);
+                    fe[k].setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", urls[k]);
+                  });
+                }
+
+                // Overlapping action: each edge gets its own eased move. The
+                // LEADING edge (the side facing the destination) travels over
+                // the first LEAD of the time and eases to a soft stop; the
+                // TRAILING edge starts a beat later and follows through. The
+                // shape stretches, then contracts, and nothing stops dead.
+                var LEAD = 0.68;
+                function phase(p, lag) { return Math.max(0, Math.min(1, (p - lag) / LEAD)); }
+                function edgesAt(p) {
+                  var lead = ease(phase(p, 0)), trail = ease(phase(p, 1 - LEAD)), all = ease(p);
+                  function axis(a0, a1, b0, b1) {  // start/end of one axis, old and new box
+                    var dir = (b0 + b1) - (a0 + a1);
+                    if (Math.abs(dir) < 1) return [lerp(a0, b0, all), lerp(a1, b1, all)];
+                    var fwd = dir > 0;               // moving right / down
+                    return [lerp(a0, b0, fwd ? trail : lead), lerp(a1, b1, fwd ? lead : trail)];
+                  }
+                  var x = axis(a.left, a.left + a.width, b.left, b.left + b.width);
+                  var y = axis(a.top, a.top + a.height, b.top, b.top + b.height);
+                  return { left: x[0], top: y[0], width: x[1] - x[0], height: y[1] - y[0] };
+                }
+                function motionAt(p) {               // 0..1, a smooth hump per edge
+                  function hump(t) { return t > 0 && t < 1 ? Math.sin(Math.PI * t) : 0; }
+                  // Combined like a Screen blend: 1 - (1-a)(1-b). Where the two
+                  // edges' motion overlaps it stays near full, with no dip.
+                  return 1 - (1 - hump(phase(p, 0))) * (1 - hump(phase(p, 1 - LEAD)));
                 }
 
                 function frame(p) {                  // p: 0..1 linear time
                   var e = ease(p), r;
                   if (!a) { r = b; ind.style.opacity = String(e); }
-                  else r = e < 0.45 ? mix(a, span, e / 0.45) : mix(span, b, (e - 0.45) / 0.55);
+                  else r = edgesAt(p);
                   ind.style.left = r.left + "px"; ind.style.top = r.top + "px";
                   ind.style.width = r.width + "px"; ind.style.height = r.height + "px";
                   if (copy) {
@@ -241,9 +280,16 @@ const nav = [
                     // text from just outside it.
                     filt.setAttribute("x", -r.width / 2); filt.setAttribute("y", -r.height / 2);
                     filt.setAttribute("width", r.width * 2); filt.setAttribute("height", r.height * 2);
-                    feImg.setAttribute("width", r.width); feImg.setAttribute("height", r.height);
-                    var bell = 4 * e * (1 - e);       // 0 at rest, 1 mid-flow
-                    feMap.setAttribute("scale", (Math.min(r.width, r.height) * WARP * bell).toFixed(2));
+                    function place(el, x, y, w, h) { el.setAttribute("x", x); el.setAttribute("y", y); el.setAttribute("width", w); el.setAttribute("height", h); }
+                    var bw = Math.min(BAND, r.width / 2), bh = Math.min(BAND, r.height / 2);
+                    place(fe.l, 0, 0, bw, r.height);
+                    place(fe.r, r.width - bw, 0, bw, r.height);
+                    place(fe.t, 0, 0, r.width, bh);
+                    place(fe.b, 0, r.height - bh, r.width, bh);
+                    // Bend strength follows how fast the edges are moving: it
+                    // builds as they move and relaxes as they glide to a stop,
+                    // reaching exactly 0 once both edges have landed.
+                    feMap.setAttribute("scale", (STRENGTH * motionAt(p)).toFixed(2));
                   }
                 }
 
