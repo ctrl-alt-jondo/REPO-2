@@ -45,7 +45,7 @@ const external =
     fetchpriority={eager ? "high" : "auto"}
   />
   <button class="play" type="button" aria-label={`Play video: ${title}`}>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+    <span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></span>
   </button>
 </div>
 
@@ -118,14 +118,18 @@ const external =
     background: none;
     border: 0; cursor: pointer;
   }
-  .play svg {
-    width: clamp(56px, 6vw, 76px);
-    aspect-ratio: 1;
-    padding: 1.15rem 1rem 1.15rem 1.3rem;
-    border-radius: 50%;
-    background: var(--bg);
-    fill: var(--text);
-    box-shadow: 0 4px 24px rgb(0 0 0 / 0.12);
+  /* The button is three stacked layers inside .disc: a soft shadow
+     (::before), the white circle (::after) and the arrow (svg).
+     WHY no box-shadow: iOS Safari moves an animating element onto its own
+     GPU layer and, while it's there, clips its box-shadow to a SQUARE. The
+     entrance animation below showed that square for its whole duration.
+     A radial gradient is plain pixels inside its own box, so there is
+     nothing for Safari to clip: the shadow looks the same in every frame. */
+  .disc {
+    position: relative;
+    display: block;
+    line-height: 0;
+    isolation: isolate;
     transition: scale 400ms var(--ease-out);
     /* Arrives after the page has faded in: a beat later, so it reads as
        "the video is ready" rather than appearing with everything else.
@@ -133,11 +137,32 @@ const external =
        once the entrance is done. */
     animation: play-in 700ms var(--ease-out) 650ms backwards;
   }
+  .disc::before,
+  .disc::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+  }
+  /* Soft shadow, nudged 4px down, fading out ~20px past the circle's edge
+     (the look of the old 0 4px 24px rgb(0 0 0 / 0.12) shadow). */
+  .disc::before {
+    inset: -22px;
+    translate: 0 4px;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.07) 55%, rgb(0 0 0 / 0.035) 68%, rgb(0 0 0 / 0.012) 84%, transparent);
+  }
+  .disc::after { inset: 0; background: var(--bg); }
+  .disc svg {
+    position: relative; z-index: 1;
+    width: clamp(56px, 6vw, 76px);
+    aspect-ratio: 1;
+    padding: 1.15rem 1rem 1.15rem 1.3rem;
+    fill: var(--text);
+  }
   @keyframes play-in {
     from { opacity: 0; scale: 0.82; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .play svg { animation: none; }
+    .disc { animation: none; }
   }
   /* With a mouse, the play button only appears while the video is hovered
      (or focused from the keyboard). Fading the whole button keeps the
@@ -149,7 +174,7 @@ const external =
     .player:hover .play, .play:focus-visible { opacity: 1; }
   }
   .player:hover :global(img) { scale: 1.02; }
-  .play:hover svg, .play:focus-visible svg { scale: 1.12; }
+  .play:hover .disc, .play:focus-visible .disc { scale: 1.12; }
   /* A hairline drawn inside the tile, so thumbnails with white backgrounds
      still read as tiles on the white page. */
   .player::after {

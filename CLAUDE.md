@@ -79,6 +79,10 @@ info, private links). The contact email lives only where the form needs it.
   going to Say hello (`a[data-flow-out]`, outside the track) it shrinks into the old
   pill's centre. Both keep the lens copy (text never covered), bend strength follows
   edge speed and is capped at 0.6 x the pill's current height.
+  **Touch devices get no warp** (`(max-width: 1023px), (hover: none)`, NO_WARP in
+  Base.astro + matching media query in global.css): iOS WebKit rendered the SVG
+  filter badly ("busted on iPhone"), so there the indicator sits under the real text
+  and just slides. Desktop Safari not yet verified.
 - **Playful sidebar letters**: "Creative Director" letters flash mint/teal/blue/
   indigo/violet/purple and fade back; "Motion Designer" letters dodge the cursor
   (34px radius, max 6px, 700ms overshoot ease).
@@ -124,6 +128,9 @@ info, private links). The contact email lives only where the form needs it.
 - Named view-transition elements are painted as their own layer: whatever is
   outside the named element (borders, overlays) pops in at the end. Name the
   container, not the image.
+- iOS Safari clips the `box-shadow` of an animating element to a square while
+  it's on its own GPU layer. Don't animate elements that carry a box-shadow; the
+  play button draws its shadow as a radial gradient on `.disc::before` instead.
 - Inline-block glass bubbles inside headings use `line-height: 1` and negative
   block margins so they don't push lines apart.
 - The preview sandbox blocks fetches to other hosts and remote images; the live

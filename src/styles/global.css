@@ -287,6 +287,13 @@ button { font: inherit; color: inherit; }
 .glass-track .lens-copy .pill.glass::after,
 .glass-track .lens-copy .pill.glass::before { display: none; }
 .lens-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+/* Touch devices: no liquid glass (iOS renders the SVG warp badly). The
+   indicator goes back UNDER the menu text, so the real text shows through
+   and the pill simply slides. Must match NO_WARP in Base.astro. */
+@media (max-width: 1023px), (hover: none) {
+  .glass-track .glass-indicator { z-index: 0; overflow: visible; }
+  .glass-indicator .lens { display: none; }
+}
 
 /* Mint glass behind words inside running text (About headline).
    Sizing a bubble inside a line of text takes two tricks:
