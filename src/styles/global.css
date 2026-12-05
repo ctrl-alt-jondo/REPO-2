@@ -313,6 +313,20 @@ button { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 
+/* Page transitions: the content area dips out and back in (timings in
+   Base.astro). Opacity only; the scroll-reveal supplies the upward motion. */
+@keyframes content-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes content-in  { from { opacity: 0; } to { opacity: 1; } }
+
+/* The same transition for full page loads (the private preview, or if the
+   client router is ever off): browsers that support cross-document view
+   transitions play it between pages; others simply cut, as before. */
+@view-transition { navigation: auto; }
+::view-transition-old(content),
+::view-transition-old(phone-footer) { animation: 220ms cubic-bezier(0.4, 0, 1, 1) both content-out; }
+::view-transition-new(content),
+::view-transition-new(phone-footer) { animation: 480ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both content-in; }
+
 /* Scroll-reveal. JS adds .is-in when the element enters the viewport.
    Without JS, or if the user prefers reduced motion, everything just shows. */
 .js [data-reveal] {
@@ -330,4 +344,7 @@ button { font: inherit; color: inherit; }
     transition-duration: 0.01ms !important;
   }
   .js [data-reveal] { opacity: 1; translate: none; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }

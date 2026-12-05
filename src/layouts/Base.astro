@@ -28,6 +28,21 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site).href : undefined;
 const path = Astro.url.pathname;
 
+// Page-change transition for the content area. Two halves, like a dip to
+// white between two shots:
+//   old page: fades out quickly (220ms), easing IN, so it accelerates away
+//   new page: waits a beat (160ms), then fades in over 480ms easing OUT,
+//             so it arrives fast and settles gently. The scroll-reveal's
+//             upward slide plays on top of this fade.
+// The sidebar is excluded (transition:animate="none" below), so it never
+// flickers. Keyframes live in global.css.
+const contentOut = { name: "content-out", duration: "220ms", easing: "cubic-bezier(0.4, 0, 1, 1)", fillMode: "both" };
+const contentIn = { name: "content-in", duration: "480ms", delay: "160ms", easing: "cubic-bezier(0.16, 1, 0.3, 1)", fillMode: "both" };
+const contentFade = {
+  forwards: { old: contentOut, new: contentIn },
+  backwards: { old: contentOut, new: contentIn }, // same feel on the Back button
+};
+
 // Split a phrase into one <span> per letter so each letter can react to the
 // mouse on its own (see .play-color / .play-lift below). Spaces stay as
 // plain spaces so words still wrap normally.
@@ -121,13 +136,13 @@ const nav = [
         </div>
       </aside>
 
-      <main id="main">
+      <main id="main" transition:name="content" transition:animate={contentFade}>
         <slot />
       </main>
 
       <!-- Phones only: LinkedIn sits at the very bottom left of every page.
            (On desktop it lives in the sidebar.) -->
-      <footer class="phone-footer">
+      <footer class="phone-footer" transition:name="phone-footer" transition:animate={contentFade}>
         <a class="pill icon glass" href={linkedin} target="_blank" rel="me noopener" aria-label="LinkedIn">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedinIcon}/></svg>
         </a>
