@@ -2,12 +2,15 @@
 import Base from "../layouts/Base.astro";
 import ProjectCard from "../components/ProjectCard.astro";
 import VideoPlayer from "../components/VideoPlayer.astro";
+import HeroBackdrop from "../components/HeroBackdrop.astro";
 import { getProjects } from "../lib/projects";
 
 const [reel] = await getProjects("reel");
 const work = await getProjects("work");
 ---
 <Base>
+  <div class="hero-stage">
+  <HeroBackdrop />
   <section class="hero wrap">
     <p class="eyebrow" data-reveal>Motion Design · Creative Direction · Post</p>
     <h1 class="display headline">
@@ -22,6 +25,7 @@ const work = await getProjects("work");
       I specialize in motion graphics and post-production VFX and editing.
     </p>
   </section>
+  </div>
 
   {reel && (
     <section class="reel wrap" aria-labelledby="reel-h">
@@ -56,6 +60,9 @@ const work = await getProjects("work");
 </Base>
 
 <style>
+  /* Full-bleed stage for the WebGL backdrop; isolation keeps the backdrop's
+     z-index: -1 inside this box instead of slipping behind the page. */
+  .hero-stage { position: relative; isolation: isolate; }
   .hero { padding-block: clamp(3rem, 10vw, 8rem) clamp(2.5rem, 6vw, 5rem); }
   .headline {
     font-size: var(--step-4);
