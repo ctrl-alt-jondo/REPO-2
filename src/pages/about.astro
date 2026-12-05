@@ -3,13 +3,14 @@ import Base from "../layouts/Base.astro";
 ---
 <Base title="About" description="About Isaac Maltzer, and how to get in touch.">
   <article class="about">
-    <h1 class="serif" data-reveal>I lead creative teams to <em>incredible</em> outcomes.</h1>
+    <h1 class="display" data-reveal>
+      I'm Isaac, a creative director and motion designer who leads teams to incredible outcomes.
+    </h1>
 
     <div class="copy" data-reveal style="--i:1">
       <p>
-        I'm Isaac Maltzer, a creative leader and motion designer. With experience on the agency
-        side, in tech, and freelancing, I've been lucky enough to get my hands dirty in all types
-        of projects.
+        With experience on the agency side, in tech, and freelancing, I've been lucky enough to
+        get my hands dirty in all types of projects.
       </p>
       <p>
         While I specialize in motion graphics and post-production VFX and editing, I've worked in
@@ -24,17 +25,17 @@ import Base from "../layouts/Base.astro";
     </div>
 
     <dl class="facts" data-reveal style="--i:2">
-      <div><dt class="label">Focus</dt><dd>Motion design, VFX &amp; compositing, editing, creative direction</dd></div>
-      <div><dt class="label">Selected clients</dt><dd>ClickUp, Calendly, Power Digital Marketing, Charthouse Films</dd></div>
-      <div id="contact"><dt class="label">Contact</dt><dd>Questions? Concerns? Movie recommendations? <a href="mailto:imaltzer@gmail.com">imaltzer@gmail.com</a></dd></div>
+      <div><dt class="muted">Focus</dt><dd>Creative direction, motion design, VFX &amp; compositing, editing</dd></div>
+      <div><dt class="muted">Selected clients</dt><dd>ClickUp, Calendly, Power Digital Marketing, Charthouse Films</dd></div>
+      <div><dt class="muted">Contact</dt><dd>Questions? Concerns? Movie recommendations? <a href="/contact/">Send me a note</a> or email <a href="mailto:imaltzer@gmail.com">imaltzer@gmail.com</a></dd></div>
     </dl>
   </article>
 </Base>
 
 <style>
-  .about { max-width: 46rem; padding-top: clamp(0.5rem, 3vw, 2rem); }
+  .about { max-width: 48rem; padding-top: clamp(0.5rem, 3vw, 2rem); }
   h1 { font-size: var(--step-3); }
-  .copy { margin-top: 2rem; font-size: var(--step-1); line-height: 1.55; }
+  .copy { margin-top: 2rem; font-size: var(--step-1); line-height: 1.6; }
   .copy p + p { margin-top: 1em; }
   .facts { margin-top: 3rem; border-top: 1px solid var(--line); }
   .facts > div {
@@ -42,7 +43,7 @@ import Base from "../layouts/Base.astro";
     padding-block: 1.1rem;
     border-bottom: 1px solid var(--line);
   }
-  @media (min-width: 700px) { .facts > div { grid-template-columns: 11rem 1fr; align-items: baseline; } }
+  @media (min-width: 700px) { .facts > div { grid-template-columns: 10rem 1fr; align-items: baseline; } }
   .facts dd { margin: 0; }
   .facts a { text-underline-offset: 3px; }
 </style>

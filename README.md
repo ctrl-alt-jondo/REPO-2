@@ -18,6 +18,7 @@ src/
 ├── pages/              ← Each file = a URL
 │   ├── index.astro         → /
 │   ├── about.astro         → /about/
+│   ├── contact.astro       → /contact/ (form)
 │   ├── 404.astro           → shown for unknown URLs
 │   └── work/[slug].astro   → /work/<project-file-name>/ (one page per project)
 ├── styles/global.css   ← Design tokens (colors, type scale, easing) + base styles
@@ -99,6 +100,5 @@ DNS changes usually show up within minutes, but can take up to 48 hours.
 
 - `clickup-onboarding.md` streams a 115 MB MP4 from WordPress's servers. That link will
   likely break once the WordPress plan ends. Upload it to Vimeo/YouTube and swap the ID.
-- The old site had a contact form. This one uses email links instead (a static site has
-  no server to receive form posts). If you want a form back, Formspree or Basin plug in
-  with no backend code.
+- The contact form (`src/pages/contact.astro`) posts to FormSubmit. The first submission
+  sends a one-time confirmation email to the inbox; click it to activate the form.

@@ -32,7 +32,6 @@ const nav = [
   { href: "/", label: "Work", active: path === "/" || path.startsWith("/work/") },
   { href: "/about/", label: "About", active: path.startsWith("/about") },
 ];
-const email = "imaltzer@gmail.com";
 ---
 <!doctype html>
 <html lang="en">
@@ -54,7 +53,7 @@ const email = "imaltzer@gmail.com";
     {ogImage && <meta property="og:image" content={ogImage} />}
     <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
 
-    <Font cssVariable="--font-serif" preload />
+    <Font cssVariable="--font-display" preload />
     <Font cssVariable="--font-body" preload />
 
     <!-- Flag that JS is running, so reveal animations only hide content
@@ -72,12 +71,12 @@ const email = "imaltzer@gmail.com";
       <aside class="sidebar" data-sidebar>
         <div class="top">
           <a href="/" class="id">
-            <span class="name serif">Isaac <em>Maltzer</em></span>
-            <span class="role label">Creative Director + Motion Designer</span>
+            <span class="name display">Isaac Maltzer</span>
+            <span class="role muted">Creative Director &amp; Motion Designer</span>
           </a>
-          <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-btn>
+          <button class="pill icon menu-btn" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-btn>
             <span class="visually-hidden">Menu</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 16h14" /></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 16h14" /></svg>
           </button>
         </div>
 
@@ -85,22 +84,19 @@ const email = "imaltzer@gmail.com";
           <nav aria-label="Main">
             <ul>
               {nav.map((item) => (
-                <li>
-                  <a class="label" href={item.href} aria-current={item.active ? "page" : undefined}>
-                    {item.active && <span class="star" aria-hidden="true">✦ </span>}{item.label}
-                  </a>
-                </li>
+                <li><a class="pill" href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a></li>
               ))}
             </ul>
           </nav>
 
           <div class="contact">
-            <a class="hello serif" href={`mailto:${email}`}>Say <em>hello</em> →</a>
-            <ul class="social">
-              <li><a class="label" href="https://www.linkedin.com/in/isaac-maltzer/" target="_blank" rel="me noopener">LinkedIn</a></li>
-              <li><a class="label" href="https://vimeo.com/isaacmaltzer" target="_blank" rel="me noopener">Vimeo</a></li>
-            </ul>
-            <p class="copy label">© {new Date().getFullYear()} Isaac Maltzer</p>
+            <div class="row">
+              <a class="pill" href="/contact/" aria-current={path.startsWith("/contact") ? "page" : undefined}>Say hello!</a>
+              <a class="pill icon" href="https://www.linkedin.com/in/isaac-maltzer/" target="_blank" rel="me noopener" aria-label="LinkedIn">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.94 8.5H3.56V20h3.38V8.5ZM5.25 3a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92ZM20.44 13.4c0-3.1-1.65-4.55-3.86-4.55a3.34 3.34 0 0 0-3.02 1.66V8.5h-3.37V20h3.37v-5.7c0-1.5.29-2.95 2.14-2.95 1.83 0 1.86 1.71 1.86 3.05V20h3.38v-6.6Z"/></svg>
+              </a>
+            </div>
+            <p class="copy muted">© {new Date().getFullYear()} Isaac Maltzer</p>
           </div>
         </div>
       </aside>
@@ -158,36 +154,30 @@ const email = "imaltzer@gmail.com";
     position: fixed; top: 1rem; left: 1rem; z-index: 100;
     width: auto; height: auto; clip-path: none;
     background: var(--text); color: var(--bg); padding: 0.5rem 1rem;
+    border-radius: var(--pill);
   }
 
   /* ---- Phone first: sidebar is a top bar ---- */
   .sidebar {
     position: sticky; top: 0; z-index: 10;
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     padding: 1.25rem var(--gutter);
-    border-bottom: 1px solid var(--line);
   }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  .id { display: grid; gap: 0.45rem; text-decoration: none; }
+  .id { display: grid; text-decoration: none; line-height: 1.15; }
   .name { font-size: var(--step-2); }
-  .role { line-height: 1.5; text-wrap: balance; }
+  .role { font-size: var(--step--1); margin-top: 0.35rem; text-wrap: balance; }
 
   .menu { display: none; padding-top: 1.5rem; }
   .sidebar:has([aria-expanded="true"]) .menu { display: grid; gap: 2rem; }
 
-  nav ul { list-style: none; padding: 0; display: flex; gap: 1.75rem; }
-  .hello {
-    font-size: var(--step-1);
-    text-decoration: none;
-    transition: color 200ms;
-  }
-  .hello:hover { color: var(--accent); }
-  .social { list-style: none; padding: 0; display: flex; gap: 1.5rem; margin-top: 1rem; }
-  .copy { margin-top: 1.25rem; }
+  nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .row { display: flex; gap: 0.5rem; }
+  .copy { font-size: 0.8rem; margin-top: 1.25rem; }
 
-  main { padding: var(--gap) var(--gutter) var(--gutter); }
+  main { padding: 0 var(--gutter) var(--gutter); }
 
   /* ---- Desktop: fixed sidebar + content column ---- */
   @media (min-width: 1024px) {
@@ -198,18 +188,17 @@ const email = "imaltzer@gmail.com";
     .sidebar {
       height: 100dvh;
       display: flex; flex-direction: column;
-      padding: 2.75rem 2rem;
+      padding: 2.5rem 2rem;
       background: var(--bg);
       backdrop-filter: none;
-      border-bottom: 0;
     }
-    .name { font-size: 2.1rem; }
+    .name { font-size: 2.6rem; }
     .menu-btn { display: none; }
     .menu, .sidebar:has([aria-expanded="true"]) .menu {
       display: flex; flex-direction: column; justify-content: space-between;
-      flex: 1; padding-top: 3.5rem;
+      flex: 1; padding-top: 4rem;
     }
-    nav ul { flex-direction: column; gap: 0.9rem; }
-    main { padding: 2.75rem 2.75rem 2.75rem 0; }
+    nav ul { flex-direction: column; align-items: flex-start; }
+    main { padding: 2.5rem 2.5rem 2.5rem 0; }
   }
 </style>

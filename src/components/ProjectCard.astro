@@ -19,10 +19,9 @@ const { title, client, thumbnail } = project.data;
       transition:name={`media-${project.id}`}
     />
   </div>
-  <!-- Editorial caption: serif title, tiny tracked client label. -->
   <div class="caption">
-    <h2 class="title serif">{title}</h2>
-    <p class="label">{client}</p>
+    <h2 class="title">{title}</h2>
+    <p class="muted">{client}</p>
   </div>
 </a>
 
@@ -54,12 +53,8 @@ const { title, client, thumbnail } = project.data;
   .caption {
     display: flex; align-items: baseline; justify-content: space-between;
     gap: 0.5rem 1rem; flex-wrap: wrap;
-    padding-top: 0.85rem;
+    padding: 0.8rem 0.25rem 0;
   }
-  .title {
-    font-size: var(--step-1);
-    letter-spacing: -0.01em;
-    transition: color 200ms;
-  }
-  .card:hover .title { color: var(--accent); }
+  .caption { font-size: var(--step--1); line-height: 1.4; }
+  .title { font-size: var(--step-0); font-weight: 500; }
 </style>

@@ -38,14 +38,14 @@ const { Content } = await render(project);
 
     <div class="info">
       <header>
-        <p class="label">{client}</p>
-        <h1 class="serif">{title}</h1>
+        <p class="muted">{client}</p>
+        <h1 class="display">{title}</h1>
       </header>
       <div class="body">
         <Content />
         {roles.length > 0 && (
           <dl class="roles">
-            <dt class="label">Role</dt>
+            <dt class="muted">Role</dt>
             <dd>{roles.join(", ")}</dd>
           </dl>
         )}
@@ -53,14 +53,8 @@ const { Content } = await render(project);
     </div>
 
     <nav class="pager" aria-label="More work">
-      <a href={`/work/${prev.id}/`} rel="prev">
-        <span class="label">← Previous</span>
-        <span class="t serif">{prev.data.title}</span>
-      </a>
-      <a href={`/work/${next.id}/`} rel="next" class="nx">
-        <span class="label">Next →</span>
-        <span class="t serif">{next.data.title}</span>
-      </a>
+      <a class="pill" href={`/work/${prev.id}/`} rel="prev">← {prev.data.title}</a>
+      <a class="pill" href={`/work/${next.id}/`} rel="next">{next.data.title} →</a>
     </nav>
   </article>
 </Base>
@@ -73,17 +67,12 @@ const { Content } = await render(project);
     max-width: 1100px;
   }
   @media (min-width: 900px) { .info { grid-template-columns: 2fr 3fr; } }
-  h1 { font-size: var(--step-2); margin-top: 0.6rem; }
-  .body { font-size: var(--step-1); line-height: 1.55; }
+  h1 { font-size: var(--step-2); margin-top: 0.4rem; }
+  .body { font-size: var(--step-1); line-height: 1.6; }
   .body :global(p + p) { margin-top: 1em; }
   .roles { margin-top: 1.75rem; font-size: var(--step-0); }
   .roles dd { margin-top: 0.4rem; }
 
-  .pager a { display: grid; gap: 0.4rem; text-decoration: none; }
-  .pager .nx { text-align: right; }
-  .pager .t { font-size: var(--step-1); }
-  .pager a:hover .t { color: var(--accent); }
-  .pager .t { transition: color 200ms; }
   .pager {
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem;
     margin-top: clamp(3rem, 8vw, 5rem);
