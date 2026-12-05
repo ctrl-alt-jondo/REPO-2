@@ -120,6 +120,14 @@ Built with Claude Code (cloud sessions), starting 5 Dec 2026.
   menu text it passes over: leading edge squeezes, trailing edge stretches,
   centre magnifies slightly. Warp peaks mid-flow and is zero at rest.
 
+## 9. Type and copy
+
+- Menu (Work / About / Say hello!) switched to Clash Grotesk to match the About
+  headline.
+- About contact line: "Shoot me a message here!" with the link on "here!".
+- Liquid glass tuned: edge-only band, overlapping edge motion, curved rim warp
+  (no crushing in the middle).
+
 ---
 
 ## Open to-dos

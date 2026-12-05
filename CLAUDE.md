@@ -52,6 +52,8 @@ info, private links). The contact email lives only where the form needs it.
 - Tokens in `src/styles/global.css`: `--mint #42ffc4` (fill only, never text on
   white), `--mint-ink #04241a`, `--text #111`, `--muted #6e6e6b`,
   `--radius 24px` (tiles), `--pill 999px`, `--ease-out cubic-bezier(0.16,1,0.3,1)`.
+- Menu pills in the sidebar (nav + Say hello!) use the display face (Clash
+  Grotesk 500, -0.025em), matching the About headline.
 - Layout: fixed 300px sidebar on desktop (≥1024px); on phones the name is a sticky
   top bar with solid white plus a long eased white fade below it.
 - **Frosted glass** pills (`.pill.glass`): fill on `::after` (fadeable layer),
