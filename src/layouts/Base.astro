@@ -154,7 +154,9 @@ const nav = [
       // the palette when the cursor enters it, then fades back on its own.
       // Colours are picked to stay readable on white (mint itself is too light
       // for text, so its darker shade stands in).
-      const PALETTE = ["#0fa97c", "#6b4dff", "#ff5a36", "#e23d8f", "#e0a100", "#1d8fe8"];
+      // Mint, then a cool walk through teal, blues and purples (analogous
+      // colours: neighbours on the colour wheel, so they read as one family).
+      const PALETTE = ["#0fa97c", "#0e98a8", "#1d7fe0", "#3d5afe", "#6b4dff", "#9446e0"];
       let paletteIndex = 0;
       function initPlayColor() {
         document.querySelectorAll<HTMLElement>("[data-play-color]:not([data-ready])").forEach((word) => {
@@ -216,9 +218,8 @@ const nav = [
   .play-color .ch.lit { transition: none; }
 
   /* "Motion Designer": pure CSS. Hovering a letter lifts it; leaving lets it
-     settle back. Two different timings: a quick rise (180ms) and a slower,
-     springy return (700ms, with an overshoot curve) so a swipe across the
-     word ripples like a wave.
+     settle back. One transition covers both directions (700ms with a soft
+     overshoot curve), so the rise is as smooth as the return.
      Why two spans per letter: the outer one stays put and catches the hover,
      the inner one moves. If the hovered box itself moved, it could slide out
      from under a still cursor, lose :hover, drop back, get hovered again...
@@ -227,10 +228,7 @@ const nav = [
     display: inline-block;
     transition: translate 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .play-lift .ch:hover > span {
-    translate: 0 -0.35em;
-    transition-duration: 180ms;
-  }
+  .play-lift .ch:hover > span { translate: 0 -0.35em; }
   @media (prefers-reduced-motion: reduce) {
     .play-lift .ch:hover > span { translate: none; }
   }
