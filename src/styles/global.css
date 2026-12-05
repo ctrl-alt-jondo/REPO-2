@@ -194,21 +194,23 @@ button { font: inherit; color: inherit; }
 .pill.glass[aria-current="page"] { color: var(--mint-ink); }
 
 /* ---- The nav's travelling mint ----
-   Inside a .glass-track, the current pill turns see-through and ONE shared
-   mint shape (.glass-indicator) sits behind it. On click, JS moves
-   aria-current to the new pill and slides the indicator over; the old pill's
-   clear glass fades back in behind it. */
+   Inside a .glass-track, the pills themselves are just text: no fill, no
+   bevel, no shadow. The ONLY glass is one shared mint shape
+   (.glass-indicator) sitting behind whichever item is current. On click, JS
+   moves aria-current to the new item and slides the indicator over, leaving
+   the old one as plain text. */
 .glass-track { position: relative; }
-.glass-track .pill.glass { z-index: 1; }
-.glass-track .pill.glass[aria-current="page"] {
-  box-shadow: inset 0 0 0 transparent, inset 0 0 0 transparent, 0 0 0 0 transparent, 0 0 0 transparent, 0 0 0 0 transparent;
-  transition-delay: 0s;
+.glass-track .pill.glass {
+  z-index: 1;
+  color: var(--muted);
+  box-shadow: none;
+  transition: color 250ms ease-out;
 }
-.glass-track .pill.glass[aria-current="page"]::after {
-  opacity: 0;
-  transition: opacity 150ms ease-out;  /* fade OUT immediately */
-}
-.glass-track .pill.glass[aria-current="page"]:hover { translate: none; }
+.glass-track .pill.glass::after,
+.glass-track .pill.glass::before { display: none; }
+.glass-track .pill.glass:hover,
+.glass-track .pill.glass:active { color: var(--text); box-shadow: none; translate: none; scale: none; }
+.glass-track .pill.glass[aria-current="page"] { color: var(--mint-ink); }
 .glass-indicator {
   position: absolute; z-index: 0;
   top: 0; left: 0; width: 0; height: 0;  /* JS sets the real box */
