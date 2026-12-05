@@ -73,7 +73,7 @@ const nav = [
     <a class="skip visually-hidden" href="#main">Skip to content</a>
 
     <div class="shell">
-      <aside class="sidebar" data-sidebar>
+      <aside class="sidebar" data-sidebar transition:name="sidebar" transition:animate="none">
         <div class="top">
           <a href="/" class="id">
             <span class="name display">Isaac Maltzer</span>
@@ -265,7 +265,7 @@ const nav = [
       // is the destination. Like a liquid drop pulled from one spot to the
       // next. The Web Animations API (el.animate) runs keyframes from JS with
       // the same engine CSS animations use.
-      const FLOW_MS = 560;
+      const FLOW_MS = 520;
       function boxOf(pill: HTMLElement) {
         // offsetLeft/Top are measured from the nearest positioned ancestor:
         // the <nav>, which the indicator is also positioned inside.
@@ -281,45 +281,48 @@ const nav = [
         track.dataset.ready = "";
         const pills = [...track.querySelectorAll<HTMLAnchorElement>("a.pill")];
         const current = () => pills.find((p) => p.getAttribute("aria-current") === "page");
-
-        // Park the indicator under the current pill, no animation.
-        const place = () => {
-          const cur = current();
-          if (!cur) { ind.classList.remove("is-placed"); return; }
-          Object.assign(ind.style, px(boxOf(cur)));
-          ind.classList.add("is-placed");
-        };
-        place();
-        new ResizeObserver(place).observe(track); // layout changes at breakpoints
-
         const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
         pills.forEach((pill) => {
-          pill.addEventListener("click", (e) => {
+          pill.addEventListener("click", async (e) => {
             const from = current();
             // Leave new-tab clicks, the current page, and reduced motion alone.
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            if (pill === from || reduce) return;
+            if (pill === from || reduce || track.classList.contains("is-flowing")) return;
             e.preventDefault();
 
-            from?.removeAttribute("aria-current");
-            pill.setAttribute("aria-current", "page");
-            const a = from ? boxOf(from) : null;
             const b = boxOf(pill);
-            if (a) {
+            const keyframes: Keyframe[] = [];
+            if (from) {
+              const a = boxOf(from);
               const span = {
                 left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
                 width: Math.max(a.left + a.width, b.left + b.width) - Math.min(a.left, b.left),
                 height: Math.max(a.top + a.height, b.top + b.height) - Math.min(a.top, b.top),
               };
-              ind.animate([px(a), { ...px(span), offset: 0.45 }, px(b)],
-                { duration: FLOW_MS, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
+              keyframes.push(px(a), { ...px(span), offset: 0.45 }, px(b));
+            } else {
+              // Nothing selected yet (e.g. on Contact): fade in on the target.
+              keyframes.push({ ...px(b), opacity: 0 }, { ...px(b), opacity: 1 });
             }
-            Object.assign(ind.style, px(b)); // where it rests when the animation ends
-            ind.classList.add("is-placed");  // (fades in if nothing was active)
 
-            // Go once the mint has (almost) landed. navigate() uses the
-            // client router if it's on, otherwise a normal page load.
-            setTimeout(() => navigate(pill.href), FLOW_MS - 60);
+            // Hand off to the travelling shape on this frame...
+            Object.assign(ind.style, px(b));
+            track.classList.add("is-flowing");
+            from?.removeAttribute("aria-current");
+            pill.setAttribute("aria-current", "page");
+            await ind.animate(keyframes, {
+              duration: from ? FLOW_MS : 250,
+              easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+            }).finished;
+            // ...and back to the pill's own mint once it has fully landed.
+            track.classList.remove("is-flowing");
+
+            // Only now change page, so the outgoing frame already shows the
+            // pill at rest in its final spot: identical to the new page's
+            // first frame. navigate() uses the client router if it's on,
+            // otherwise a normal page load.
+            navigate(pill.href);
           });
         });
       }

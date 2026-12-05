@@ -194,11 +194,17 @@ button { font: inherit; color: inherit; }
 .pill.glass[aria-current="page"] { color: var(--mint-ink); }
 
 /* ---- The nav's travelling mint ----
-   Inside a .glass-track, the pills themselves are just text: no fill, no
-   bevel, no shadow. The ONLY glass is one shared mint shape
-   (.glass-indicator) sitting behind whichever item is current. On click, JS
-   moves aria-current to the new item and slides the indicator over, leaving
-   the old one as plain text. */
+   Two jobs, two pieces:
+   - AT REST, the current item paints its own mint glass (its ::after layer
+     and shadows). Pure CSS, so it's there in the very first frame of every
+     page: no waiting on JavaScript, nothing to flicker.
+   - IN MOTION, JS adds .is-flowing to the track: the items' own mint hides
+     and one shared shape (.glass-indicator) takes over, stretching from the
+     old item to the new one. When it lands, .is-flowing comes off and the
+     new item's own mint takes over in exactly the same spot.
+   Same look, same box, swapped on the same frame: the handoff is invisible.
+   (Animators know this as a hookup: swap the asset on a frame where the
+   two versions match perfectly.) */
 .glass-track { position: relative; }
 .glass-track .pill.glass {
   z-index: 1;
@@ -206,11 +212,21 @@ button { font: inherit; color: inherit; }
   box-shadow: none;
   transition: color 250ms ease-out;
 }
-.glass-track .pill.glass::after,
+.glass-track .pill.glass:not([aria-current="page"])::after,
 .glass-track .pill.glass::before { display: none; }
 .glass-track .pill.glass:hover,
-.glass-track .pill.glass:active { color: var(--text); box-shadow: none; translate: none; scale: none; }
-.glass-track .pill.glass[aria-current="page"] { color: var(--mint-ink); }
+.glass-track .pill.glass:active { color: var(--text); translate: none; scale: none; }
+.glass-track .pill.glass:not([aria-current="page"]):hover { box-shadow: none; }
+.glass-track .pill.glass[aria-current="page"],
+.glass-track .pill.glass[aria-current="page"]:hover {
+  color: var(--mint-ink);
+  box-shadow: var(--glass-edge);
+}
+.glass-track .pill.glass[aria-current="page"]::after { transition: none; }
+
+.glass-track.is-flowing .pill.glass { box-shadow: none; }
+.glass-track.is-flowing .pill.glass::after { display: none; }
+
 .glass-indicator {
   position: absolute; z-index: 0;
   top: 0; left: 0; width: 0; height: 0;  /* JS sets the real box */
@@ -218,10 +234,9 @@ button { font: inherit; color: inherit; }
   background: var(--glass-fill);
   box-shadow: var(--glass-edge);
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 200ms ease-out;
+  visibility: hidden;
 }
-.glass-indicator.is-placed { opacity: 1; }
+.glass-track.is-flowing .glass-indicator { visibility: visible; }
 
 /* Users who ask for less transparency or more contrast get solid pills. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
