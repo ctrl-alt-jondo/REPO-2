@@ -28,6 +28,22 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site).href : undefined;
 const path = Astro.url.pathname;
 
+// Page-change transition for the content area. A cross-dissolve where the
+// old shot leads out:
+//   old page: fades over 440ms, easing OUT, so most of it is gone in the
+//             first third and the tail is a long, soft settle
+//   new page: starts just 80ms later and fades in over 960ms, easing OUT,
+//             so it arrives fast and settles gently. The scroll-reveal's
+//             upward slide plays on top of this fade.
+// The sidebar is excluded (transition:animate="none" below), so it never
+// flickers. Keyframes live in global.css.
+const contentOut = { name: "content-out", duration: "440ms", easing: "cubic-bezier(0.16, 1, 0.3, 1)", fillMode: "both" };
+const contentIn = { name: "content-in", duration: "960ms", delay: "80ms", easing: "cubic-bezier(0.16, 1, 0.3, 1)", fillMode: "both" };
+const contentFade = {
+  forwards: { old: contentOut, new: contentIn },
+  backwards: { old: contentOut, new: contentIn }, // same feel on the Back button
+};
+
 // Split a phrase into one <span> per letter so each letter can react to the
 // mouse on its own (see .play-color / .play-lift below). Spaces stay as
 // plain spaces so words still wrap normally.
@@ -53,7 +69,13 @@ const nav = [
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <!-- Icons: the .ico is the fallback for older browsers and search
+         results; browsers that understand SVG pick the crisp .svg instead
+         (later tags win). iOS ignores both and uses the touch icon when the
+         site is saved to a home screen. -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta name="theme-color" content="#ffffff" />
 
@@ -103,6 +125,60 @@ const nav = [
               ))}
             </ul>
           </nav>
+          <script is:inline>
+            // The nav pill's flow animation, shared by both pages of a page
+            // change. A click starts the flow AND the page load at the same
+            // moment; the click also notes when the flow started. The new page
+            // reads that note and picks the flow up mid-motion, like matching
+            // action across a cut. This script is inline (it runs right here,
+            // while the page is still being parsed), so on a full page load
+            // the pill is already mid-flow in the first frame the browser paints.
+            (function () {
+              var KEY = "nav-flow", FLOW_MS = 520;
+              function box(p) { return { left: p.offsetLeft, top: p.offsetTop, width: p.offsetWidth, height: p.offsetHeight }; }
+              function px(b) { return { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }; }
+              function play(track, from, to, elapsed) {
+                var ind = track.querySelector("[data-glass-indicator]");
+                if (!ind) return;
+                var b = box(to), frames;
+                if (from) {
+                  var a = box(from);
+                  var l = Math.min(a.left, b.left), t = Math.min(a.top, b.top);
+                  var span = { left: l, top: t,
+                    width: Math.max(a.left + a.width, b.left + b.width) - l,
+                    height: Math.max(a.top + a.height, b.top + b.height) - t };
+                  // Start, a stretched shape spanning both pills, destination:
+                  // like a liquid drop pulled from one spot to the next.
+                  frames = [px(a), Object.assign(px(span), { offset: 0.45 }), px(b)];
+                } else {
+                  frames = [Object.assign(px(b), { opacity: 0 }), Object.assign(px(b), { opacity: 1 })];
+                }
+                Object.assign(ind.style, px(b));
+                track.classList.add("is-flowing");
+                var anim = ind.animate(frames, { duration: from ? FLOW_MS : 250, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
+                anim.currentTime = elapsed;
+                anim.finished.then(function () { track.classList.remove("is-flowing"); });
+              }
+              function resume() {
+                var note;
+                try { note = JSON.parse(sessionStorage.getItem(KEY)); sessionStorage.removeItem(KEY); } catch (e) {}
+                if (!note) return;
+                var elapsed = Date.now() - note.t;
+                if (elapsed >= FLOW_MS) return;
+                var track = document.querySelector("[data-glass-track]");
+                if (!track) return;
+                // Match pills by path. Normalising strips "index.html" so this
+                // also works in the private preview, whose links are relative.
+                var path = function (a) { return new URL(a.href).pathname.replace(/index\.html$/, ""); };
+                var pills = [].slice.call(track.querySelectorAll("a.pill"));
+                var from = pills.find(function (p) { return path(p) === note.from && p.offsetParent; });
+                var to = pills.find(function (p) { return path(p) === note.to && p.offsetParent; });
+                if (to) play(track, from, to, elapsed);
+              }
+              window.__navFlow = { play: play, resume: resume, KEY: KEY };
+              resume();
+            })();
+          </script>
 
           <div class="contact">
             <div class="row">
@@ -115,13 +191,13 @@ const nav = [
         </div>
       </aside>
 
-      <main id="main">
+      <main id="main" transition:name="content" transition:animate={contentFade}>
         <slot />
       </main>
 
       <!-- Phones only: LinkedIn sits at the very bottom left of every page.
            (On desktop it lives in the sidebar.) -->
-      <footer class="phone-footer">
+      <footer class="phone-footer" transition:name="phone-footer" transition:animate={contentFade}>
         <a class="pill icon glass" href={linkedin} target="_blank" rel="me noopener" aria-label="LinkedIn">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedinIcon}/></svg>
         </a>
@@ -276,23 +352,18 @@ const nav = [
       }
 
       // Nav: the travelling mint. One indicator shape sits behind the current
-      // pill. Clicking another pill slides it over, then navigates.
-      //
-      // The "flow": instead of sliding as a rigid block, the shape stretches.
-      // Keyframe 1 is where it starts, keyframe 2 spans BOTH pills (the
-      // leading edge has arrived, the trailing edge hasn't left), keyframe 3
-      // is the destination. Like a liquid drop pulled from one spot to the
-      // next. The Web Animations API (el.animate) runs keyframes from JS with
-      // the same engine CSS animations use.
-      const FLOW_MS = 520;
-      function boxOf(pill: HTMLElement) {
-        // offsetLeft/Top are measured from the nearest positioned ancestor:
-        // the <nav>, which the indicator is also positioned inside.
-        return { left: pill.offsetLeft, top: pill.offsetTop, width: pill.offsetWidth, height: pill.offsetHeight };
-      }
-      const px = (b: ReturnType<typeof boxOf>) => ({
-        left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`,
-      });
+      // pill. Clicking another pill starts its flow over AND the page change
+      // at the same moment; the animation itself lives in the inline script
+      // after the <nav> (window.__navFlow), so the new page can resume it.
+      type NavFlow = {
+        play: (track: HTMLElement, from: HTMLElement | undefined, to: HTMLElement, elapsed: number) => void;
+        resume: () => void;
+        KEY: string;
+      };
+      const flow = () => (window as unknown as { __navFlow?: NavFlow }).__navFlow;
+      // With the client router, the new page's DOM is swapped in without a
+      // reload: pick the flow up as soon as it lands (before it's painted).
+      document.addEventListener("astro:after-swap", () => flow()?.resume());
       function initGlassTrack() {
         const track = document.querySelector<HTMLElement>("[data-glass-track]");
         const ind = document.querySelector<HTMLElement>("[data-glass-indicator]");
@@ -306,44 +377,24 @@ const nav = [
         const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
         pills.forEach((pill) => {
-          pill.addEventListener("click", async (e) => {
+          pill.addEventListener("click", (e) => {
             const from = current();
+            const f = flow();
             // Leave new-tab clicks, the current page, and reduced motion alone.
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            if (pill === from || reduce || track.classList.contains("is-flowing")) return;
+            if (pill === from || reduce || !f || track.classList.contains("is-flowing")) return;
             e.preventDefault();
 
-            const b = boxOf(pill);
-            const keyframes: Keyframe[] = [];
-            if (from) {
-              const a = boxOf(from);
-              const span = {
-                left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
-                width: Math.max(a.left + a.width, b.left + b.width) - Math.min(a.left, b.left),
-                height: Math.max(a.top + a.height, b.top + b.height) - Math.min(a.top, b.top),
-              };
-              keyframes.push(px(a), { ...px(span), offset: 0.45 }, px(b));
-            } else {
-              // Nothing selected yet (e.g. on Contact): fade in on the target.
-              keyframes.push({ ...px(b), opacity: 0 }, { ...px(b), opacity: 1 });
-            }
-
-            // Hand off to the travelling shape on this frame...
-            Object.assign(ind.style, px(b));
-            track.classList.add("is-flowing");
             from?.removeAttribute("aria-current");
             pill.setAttribute("aria-current", "page");
-            await ind.animate(keyframes, {
-              duration: from ? FLOW_MS : 250,
-              easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-            }).finished;
-            // ...and back to the pill's own mint once it has fully landed.
-            track.classList.remove("is-flowing");
-
-            // Only now change page, so the outgoing frame already shows the
-            // pill at rest in its final spot: identical to the new page's
-            // first frame. navigate() uses the client router if it's on,
-            // otherwise a normal page load.
+            f.play(track, from, pill, 0);
+            // Leave a note for the next page: which pills, and when it began.
+            const path = (a: HTMLAnchorElement) => new URL(a.href).pathname.replace(/index\.html$/, "");
+            try {
+              sessionStorage.setItem(f.KEY, JSON.stringify({ from: from && path(from as HTMLAnchorElement), to: path(pill), t: Date.now() }));
+            } catch {}
+            // Change page right away. navigate() uses the client router if
+            // it's on, otherwise a normal page load.
             navigate(pill.href);
           });
         });

@@ -10,13 +10,12 @@ const { project, index = 0 } = Astro.props;
 const { title, client, thumbnail } = project.data;
 ---
 <a class="card" href={`/work/${project.id}/`} data-reveal style={`--i: ${index % 2}`}>
-  <div class="media">
+  <div class="media" transition:name={`media-${project.id}`}>
     <Image
       src={thumbnail}
       alt=""
       widths={[480, 720, 960, 1280]}
       sizes="(min-width: 1024px) calc((100vw - 340px) / 2), (min-width: 700px) 50vw, 100vw"
-      transition:name={`media-${project.id}`}
     />
   </div>
   <div class="caption">

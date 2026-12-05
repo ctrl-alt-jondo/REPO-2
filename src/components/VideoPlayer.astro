@@ -35,7 +35,7 @@ const external =
   : provider === "youtube" ? `https://www.youtube.com/watch?v=${id}`
   : id;
 ---
-<div class="player" style={`--ar: ${aspect}`} data-player data-provider={provider} data-src={src} data-external={external} data-title={title}>
+<div class="player" style={`--ar: ${aspect}`} transition:name={transitionName} data-player data-provider={provider} data-src={src} data-external={external} data-title={title}>
   <Image
     src={poster}
     alt=""
@@ -43,7 +43,6 @@ const external =
     sizes="(min-width: 1440px) 1344px, 100vw"
     loading={eager ? "eager" : "lazy"}
     fetchpriority={eager ? "high" : "auto"}
-    transition:name={transitionName}
   />
   <button class="play" type="button" aria-label={`Play video: ${title}`}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
@@ -128,6 +127,17 @@ const external =
     fill: var(--text);
     box-shadow: 0 4px 24px rgb(0 0 0 / 0.12);
     transition: scale 400ms var(--ease-out);
+    /* Arrives after the page has faded in: a beat later, so it reads as
+       "the video is ready" rather than appearing with everything else.
+       fill-mode backwards (not both) hands scale back to the hover rule
+       once the entrance is done. */
+    animation: play-in 700ms var(--ease-out) 650ms backwards;
+  }
+  @keyframes play-in {
+    from { opacity: 0; scale: 0.82; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .play svg { animation: none; }
   }
   .player:hover :global(img) { scale: 1.02; }
   .play:hover svg, .play:focus-visible svg { scale: 1.12; }
