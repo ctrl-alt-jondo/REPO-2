@@ -9,3 +9,6 @@ npm-debug.log*
 .env.*
 .DS_Store
 .preview/
+
+# local screenshots
+/*.png
