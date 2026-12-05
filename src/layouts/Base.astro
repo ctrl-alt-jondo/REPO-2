@@ -95,7 +95,7 @@ const nav = [
           <nav aria-label="Main">
             <ul>
               {nav.map((item) => (
-                <li><a class="pill" href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a></li>
+                <li><a class="pill glass" href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a></li>
               ))}
             </ul>
           </nav>
@@ -240,9 +240,22 @@ const nav = [
         });
       }
 
+      // Glass sheen: tell each glass pill where the cursor is (as a % of its
+      // own box) so the ::before highlight can sit under the pointer.
+      function initGlass() {
+        document.querySelectorAll<HTMLElement>(".glass:not([data-ready])").forEach((el) => {
+          el.dataset.ready = "";
+          el.addEventListener("pointermove", (e) => {
+            const r = el.getBoundingClientRect();
+            el.style.setProperty("--glass-x", `${((e.clientX - r.left) / r.width) * 100}%`);
+            el.style.setProperty("--glass-y", `${((e.clientY - r.top) / r.height) * 100}%`);
+          });
+        });
+      }
+
       // Run now, and again after each ClientRouter navigation (the page doesn't
       // fully reload between routes).
-      function init() { initReveal(); initMenu(); initPlayColor(); initPlayLift(); }
+      function init() { initReveal(); initMenu(); initPlayColor(); initPlayLift(); initGlass(); }
       init();
       document.addEventListener("astro:page-load", init);
     </script>
